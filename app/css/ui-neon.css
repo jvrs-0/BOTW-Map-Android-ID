@@ -380,3 +380,33 @@ body.clean-mode #topBar, body.clean-mode #sideResizer { display: none !important
   white-space: normal; overflow-wrap: anywhere; overflow: visible; text-overflow: clip; line-height: 1.2; color: var(--text);
 }
 .lg-group[data-group="材料"] .mat-item.on .lname, .lg-group[data-group="材料"] .mat-item.on .lprog { color: var(--accent2); }
+
+
+/* =====================================================================
+   v6 / UI-07a: layar penuh (status bar disembunyikan) + area notch
+   --cut-* diisi MainActivity (dp); env() dipakai bila WebView mendukung.
+   ===================================================================== */
+:root {
+  --safe-t: max(env(safe-area-inset-top, 0px), var(--cut-t, 0px));
+  --safe-r: max(env(safe-area-inset-right, 0px), var(--cut-r, 0px));
+  --safe-b: max(env(safe-area-inset-bottom, 0px), var(--cut-b, 0px));
+  --safe-l: max(env(safe-area-inset-left, 0px), var(--cut-l, 0px));
+}
+html, body { background: var(--bg); }
+
+@media (min-width: 761px) {
+  /* Notch kiri/kanan: isi aplikasi mulai setelah area kamera; bar atas tetap menutup sampai tepi */
+  #app { padding-left: var(--safe-l); padding-right: var(--safe-r); box-sizing: border-box; }
+  #topBar {
+    box-sizing: border-box; height: calc(46px + var(--safe-t)); padding-top: var(--safe-t);
+    padding-left: calc(12px + var(--safe-l)); padding-right: calc(10px + var(--safe-r));
+  }
+  #sidebar { margin-top: calc(46px + var(--safe-t)); height: calc(100vh - 46px - var(--safe-t)); height: calc(100dvh - 46px - var(--safe-t)); }
+  #sideCollapse, body.sidebar-collapsed #sideCollapse { top: calc(58px + var(--safe-t)); }
+  #sideResizer { margin-top: calc(46px + var(--safe-t)); }
+}
+/* Mode laci (portrait): jangan masuk ke area notch atas */
+@media (max-width: 760px) {
+  #sidebar { box-sizing: border-box; padding-top: var(--safe-t); }
+}
+
