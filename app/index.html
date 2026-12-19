@@ -20,7 +20,7 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
 })();
 </script>
 <link rel="stylesheet" href="css/style.css?v=94&b=20261209">
-<link rel="stylesheet" href="css/ui-neon.css?v=9">
+<link rel="stylesheet" href="css/ui-neon.css?v=11">
 <style>
 /* P4c：营地行图标用图钉 PNG（camp_pin）；卡片内武器清单可点（链装备卡） */
 .cp-wlink{cursor:pointer;}
@@ -109,7 +109,7 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
     </div>
 
     <footer class="side-foot">
-      <p class="foot-version"><span>BOTW Map 0.6.1 · data peta 1.9.0 · © 2026 yalincc</span><button type="button" id="btnChangelog" class="foot-cl-btn" title="查看版本更新公告" data-i18n="foot.changelog" data-i18n-title="foot.changelog.title">📢 更新公告</button></p>
+      <p class="foot-version"><span>BOTW Map 0.7.1 · data peta 1.9.0 · © 2026 yalincc</span><button type="button" id="btnChangelog" class="foot-cl-btn" title="查看版本更新公告" data-i18n="foot.changelog" data-i18n-title="foot.changelog.title">📢 更新公告</button></p>
       <p>Terjemahan Indonesia oleh jvrs-0 · berbasis <a href="https://github.com/yalincc/BOTWmap" target="_blank" rel="noopener">yalincc/BOTWmap</a> (MIT)</p>
     </footer>
   </aside>
@@ -155,7 +155,9 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
     <div class="bottom-bar" id="bottomBar">
       <button id="btnVoice" class="tool active" title="打开语音导航设置" data-i18n-title="tool.voice.title"><span class="ico">🔊</span><span class="label" data-i18n="tool.voice">语音</span></button>
       <button id="btnSettings" class="tool" title="地图设置（地名样式等）" data-i18n-title="tool.settings.title"><span class="ico">⚙️</span><span class="label" data-i18n="tool.settings">设置</span></button>
+      <button id="btnRotate" class="tool" type="button" title="Putar layar (portrait / landscape)" aria-label="Putar layar" hidden><span class="ico">🔄</span></button>
     </div>
+    <script>(function(){var b=document.getElementById('btnRotate');if(!b||!window.BotwNative||!window.BotwNative.rotate)return;b.hidden=false;b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();try{window.BotwNative.rotate();}catch(x){}});})();</script>
 
     <div id="coordReadout">X: --  Z: --</div>
     <div id="liveStatus" class="live-status off" data-i18n="map.unconnected">● 未连接</div>
@@ -412,7 +414,7 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
 
 <script src="data/i18n/zh.js?v=21&b=20261209"></script>
 <script src="data/i18n/en.js?v=20&b=20261208"></script>
-<script src="data/i18n/id.js?v=2"></script>
+<script src="data/i18n/id.js?v=3"></script>
 <script src="data/i18n/quests_en.js?v=1&b=1641016"></script>
 <script src="data/i18n/quests_id.js?v=1"></script>
 <script src="data/i18n/inline_id.js?v=2"></script>
@@ -435,7 +437,7 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
 <script src="js/map.js?v=73&b=20261216"></script>
 <script src="js/card-layout.js?v=12&b=20261209"></script>
 <script src="js/spot-mark.js?v=1&b=1641016"></script>
-<script src="js/ui.js?v=123&b=20261220"></script>
+<script src="js/ui.js?v=125&b=20261220"></script>
 <script src="js/main.js?v=13&b=20261203"></script>
 <script src="js/korok_paths.js?v=1&b=20261122"></script>
 <script src="data/marker_heights.js?v=1&b=20261122"></script>
