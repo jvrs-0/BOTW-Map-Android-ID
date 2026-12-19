@@ -325,3 +325,58 @@ body.clean-mode #topBar, body.clean-mode #sideResizer { display: none !important
 .side-foot .foot-version { color: var(--text); }
 .foot-cl-btn { color: var(--accent2); }
 .side-foot a:hover { color: var(--accent); }
+
+
+/* =====================================================================
+   v5: garis berlebih di dekat pil Offline, tab Bahan sama rapi dengan Jelajah,
+   placeholder pencarian
+   ===================================================================== */
+
+/* Pembatas sidebar dimulai di bawah bar atas (sebelumnya garisnya naik ke area bar) */
+@media (min-width: 761px) {
+  #sideResizer { margin-top: 46px; }
+}
+
+/* Placeholder pencarian: tidak terpotong mentah, berakhir dengan elipsis */
+#exploreSearchWrap input, #matSearchWrap input { text-overflow: ellipsis; }
+#searchInput::placeholder, #matSearchInput::placeholder { font-size: 13px; }
+
+/* --- Tab Bahan: judul grup --- */
+.lg-group[data-group="材料"] > .lg {
+  margin: 0; padding: 6px 12px 8px; font-size: 14px; color: var(--text); letter-spacing: .3px;
+}
+.lg-group[data-group="材料"] .lrows { padding: 0 2px 6px; }
+
+/* --- Tab Bahan: tiap kategori jadi kartu akordeon (kepala + isi) --- */
+.lg-group[data-group="材料"] .mat-cat-head {
+  display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 2px;
+  margin: 0; padding: 9px 10px; font-size: 13.5px; font-weight: 700; letter-spacing: .3px;
+  color: var(--text); background: rgba(76, 212, 242, .06);
+  border: 1px solid rgba(76, 212, 242, .16); border-radius: 12px 12px 0 0;
+}
+.lg-group[data-group="材料"] .mat-cat-head:has(+ .mat-cat-body[style*="display: none"]) { border-radius: 12px; margin-bottom: 8px; }
+.lg-group[data-group="材料"] .mat-cat-head .mat-tri { order: 0; width: 14px !important; color: var(--accent); font-size: 10px; text-align: center; }
+.lg-group[data-group="材料"] .mat-cat-head .lname {
+  order: 1; flex: 1 1 0; min-width: 0; color: var(--text); font-size: 13.5px; font-weight: 700;
+  white-space: normal; overflow: visible; text-overflow: clip;
+}
+.lg-group[data-group="材料"] .mat-cat-head .mat-cat-btn {
+  order: 2; border-radius: 8px !important; border-color: rgba(76, 212, 242, .3) !important;
+  color: var(--accent2) !important; padding: 3px 9px !important; background: none !important; margin-left: 0 !important;
+}
+.lg-group[data-group="材料"] .mat-cat-head .mat-cat-btn:hover { background: rgba(76, 212, 242, .12) !important; color: #fff !important; }
+/* Keterangan "13 jenis · 2561 titik" pindah ke baris sendiri di bawah nama */
+.lg-group[data-group="材料"] .mat-cat-head .lprog {
+  order: 3; flex: 0 0 100%; padding-left: 22px; text-align: left; font-size: 11px; font-weight: 500; color: var(--text-dim);
+}
+
+/* --- Tab Bahan: isi kategori (kolom otomatis, nama boleh 2 baris) --- */
+.lg-group[data-group="材料"] .mat-cat-body {
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 0 4px; padding: 4px 6px 6px; margin-bottom: 8px;
+  background: rgba(15, 24, 48, .55); border: 1px solid rgba(76, 212, 242, .16); border-top: 0; border-radius: 0 0 12px 12px;
+}
+.lg-group[data-group="材料"] .mat-item { padding: 6px 8px; border-radius: 8px; white-space: normal !important; }
+.lg-group[data-group="材料"] .mat-item .lname {
+  white-space: normal; overflow-wrap: anywhere; overflow: visible; text-overflow: clip; line-height: 1.2; color: var(--text);
+}
+.lg-group[data-group="材料"] .mat-item.on .lname, .lg-group[data-group="材料"] .mat-item.on .lprog { color: var(--accent2); }
