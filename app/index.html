@@ -20,7 +20,7 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
 })();
 </script>
 <link rel="stylesheet" href="css/style.css?v=94&b=20261209">
-<link rel="stylesheet" href="css/ui-neon.css?v=3">
+<link rel="stylesheet" href="css/ui-neon.css?v=4">
 <style>
 /* P4c：营地行图标用图钉 PNG（camp_pin）；卡片内武器清单可点（链装备卡） */
 .cp-wlink{cursor:pointer;}
@@ -110,7 +110,7 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
 
     <footer class="side-foot">
       <p class="foot-version"><span>BOTWMAP 1.9.0 © 2026 yalincc</span><button type="button" id="btnChangelog" class="foot-cl-btn" title="查看版本更新公告" data-i18n="foot.changelog" data-i18n-title="foot.changelog.title">📢 更新公告</button></p>
-      <p>GitHub <a href="https://github.com/jvrs-0/BOTW-Mapping" target="_blank" rel="noopener">jvrs-0/BOTW-Mapping</a> · Terjemahan Indonesia / fork dari <a href="https://github.com/yalincc/BOTWmap" target="_blank" rel="noopener">yalincc/BOTWmap</a> (MIT)</p>
+      <p>Terjemahan Indonesia oleh jvrs-0 · berbasis <a href="https://github.com/yalincc/BOTWmap" target="_blank" rel="noopener">yalincc/BOTWmap</a> (MIT)</p>
     </footer>
   </aside>
 
@@ -118,6 +118,11 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
   <main id="mapArea">
     <button id="sideCollapse" class="side-collapse" title="收起侧栏" aria-label="收起侧栏" data-i18n-title="side.collapse" data-i18n-aria="side.collapse">‹</button>
     <nav id="topBar" aria-label="Menu utama">
+      <div class="tb-brand">
+        <svg class="brand-logo" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 24c6-9 13-13 20-13s14 4 20 13c-6 9-13 13-20 13S10 33 4 24z"/><circle cx="24" cy="24" r="7"/><circle cx="24" cy="24" r="2.4" fill="currentColor"/><path d="M24 3v5M12 7l2.5 4M36 7l-2.5 4M24 45v-4"/></svg>
+        <div class="tb-brand-text"><b>Hyrule Atlas</b><span>BOTW Mapping</span></div>
+        <span id="onlinePill2" class="pill-st off"><i></i><b>Offline</b></span>
+      </div>
       <button type="button" class="tb-tab active" data-act="map"><i class="tb-ico i-map"></i><span data-lbl="map">Peta</span></button>
       <button type="button" class="tb-tab" data-act="prog"><i class="tb-ico i-prog"></i><span data-lbl="prog">Progres</span></button>
       <button type="button" class="tb-tab" data-act="set"><i class="tb-ico i-set"></i><span data-lbl="set">Pengaturan</span></button>
@@ -457,7 +462,7 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
 <script src="js/chest.js?v=42&b=20261209"></script>
 <script src="js/camp.js?v=26&b=20261208"></script>
 <script src="js/ui-split.js?v=3"></script>
-<script src="js/ui-topbar.js?v=2"></script>
+<script src="js/ui-topbar.js?v=3"></script>
 <script>if(window.__showPage)window.__showPage();</script>
 </body>
 </html>
