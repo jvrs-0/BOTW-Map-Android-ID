@@ -904,7 +904,7 @@ const UI = (() => {
   }
 
   /* ---------- 版本更新公告弹窗（每版首开自动弹一次，底部可随时回看） ---------- */
-  const APP_VERSION = '0.7.1';
+  const APP_VERSION = '0.8.0';
   const K_SEEN_VER = 'botwmap.seenVer.v1';
   const ANNOUNCEMENTS = [
     {
@@ -1036,6 +1036,20 @@ const UI = (() => {
   ];
   /* Catatan perubahan BOTW Map (APK): versi terbaru di atas. id = Indonesia, en = Inggris. */
   const APP_LOG = [
+    {
+      ver: "v0.8.0",
+      date: "2026-12-20",
+      id: [
+        "Overlay mengambang (uji coba): gelembung peta di atas game, dinyalakan dari Pengaturan. Ketuk gelembung untuk membuka panel peta",
+        "Panel overlay punya ukuran S/M/L dan batas frame gambar 15/30/60 untuk menguji dampaknya ke FPS game; tombol Aa memberi fokus agar keyboard bisa dipakai",
+        "Dialog token sekarang berjudul Token Peta dan memberi petunjuk asal token"
+      ],
+      en: [
+        "Floating overlay (beta): a map bubble on top of the game, turned on from Settings. Tap the bubble to open the map panel",
+        "The overlay panel has S/M/L sizes and a 15/30/60 frame cap to test the impact on game FPS; the Aa button gives it focus so the keyboard can be used",
+        "The token dialog is now titled Token Peta and says where the token comes from"
+      ]
+    },
     {
       ver: "v0.7.1",
       date: "2026-12-20",
