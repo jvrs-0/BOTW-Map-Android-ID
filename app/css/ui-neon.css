@@ -1,0 +1,116 @@
+/* ui-neon.css — Hyrule Atlas · Neon Fantasy Balanced (UI-01 s/d UI-04)
+   Dimuat SETELAH style.css; hanya menimpa token warna dan layout.
+   Tanpa backdrop-filter dan tanpa blur agar WebView tetap ringan. */
+
+/* ---------- UI-01: token tema ---------- */
+:root {
+  --bg: #0b1020;
+  --panel: rgba(14, 20, 38, .97);
+  --panel-solid: #0e1426;
+  --border: #22304f;
+  --text: #e6eefc;
+  --text-dim: #8ea0c4;
+  --accent: #4cd4f2;
+  --accent2: #8fe3f7;
+  --gold-dim: #2f7f99;
+  --gold-bg: #0f2638;
+  --fd-gold-dim: #2f7f99;
+  --fd-gold-bg: #0f2638;
+  --fd-bg-card: rgba(11, 16, 32, .97);
+  --fd-border-card: rgba(76, 212, 242, .30);
+  --fd-border-lt: rgba(255, 255, 255, .09);
+  --fd-text-2: #d3def5;
+  --fd-text-3: #8ea0c4;
+  --fd-text-4: #5b6b8f;
+  --purple: #a78bfa;
+  --glow: 0 0 8px rgba(76, 212, 242, .35);
+}
+body { background: var(--bg); }
+
+/* Matikan semua blur (performa WebView) */
+* { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+#sidebar {
+  background: linear-gradient(180deg, #0e1530 0%, #0b1020 100%);
+  box-shadow: inset -1px 0 0 rgba(76, 212, 242, .12);
+}
+.side-head { border-bottom-color: rgba(76, 212, 242, .18); }
+
+.tool { background: #131c36; border-color: var(--border); }
+.tool:hover { background: #162244; border-color: var(--accent); }
+.tool.active { background: var(--gold-bg); border-color: var(--accent); color: var(--accent); }
+
+.side-tab { background: #0f1830; }
+.side-tab:hover { color: var(--accent2); border-color: var(--accent); }
+.side-tab.active { background: var(--gold-bg); border-color: var(--accent); color: var(--accent); box-shadow: var(--glow); }
+
+#searchInput, #matSearchInput {
+  background: #0a1226; color: var(--text); border: 1px solid var(--border);
+}
+#searchInput:focus, #matSearchInput:focus {
+  outline: none; border-color: var(--accent); box-shadow: var(--glow);
+}
+
+.bottom-bar, #liveStatus {
+  background: rgba(11, 16, 32, .94); border-color: var(--border);
+}
+.bottom-bar .tool:hover { background: rgba(76, 212, 242, .10); border-color: var(--accent); }
+.bottom-bar .tool.active { background: var(--gold-bg); border-color: var(--accent); color: var(--accent); }
+
+#zoomControls button { background: rgba(11, 16, 32, .94); border-color: var(--border); color: var(--text); }
+#zoomControls button:hover { border-color: var(--accent); }
+#zoomControls .live-follow.on { color: var(--accent); border-color: var(--accent); background: var(--gold-bg); box-shadow: var(--glow); }
+
+#sideCollapse { background: var(--panel-solid); border-color: var(--border); }
+#sideCollapse:hover { color: var(--accent); }
+
+/* ---------- UI-02 / UI-03 / UI-04: split-screen + sidebar yang bisa ditarik ---------- */
+#sideResizer { display: none; }
+
+@media (min-width: 761px) {
+  #app { flex-direction: row; }
+
+  #sidebar {
+    position: relative; top: auto; left: auto; bottom: auto;
+    width: var(--side-w, 320px); flex: 0 0 var(--side-w, 320px);
+    height: 100vh; height: 100dvh; min-width: 0;
+    transform: none; z-index: 15;
+  }
+  /* Tutup panel: peta mengambil ruangnya (bukan lagi menimpa) */
+  #sidebar.collapsed {
+    margin-left: calc(-1 * var(--side-w, 320px));
+    transform: none; visibility: hidden; border-right-color: transparent;
+  }
+
+  #mapArea { flex: 1 1 0; min-width: 0; }
+
+  /* Posisi elemen yang dulu dihitung dari sidebar melayang */
+  #sideCollapse, body.sidebar-collapsed #sideCollapse { left: 0; }
+  .bottom-bar, body.sidebar-collapsed .bottom-bar,
+  #liveStatus, body.sidebar-collapsed #liveStatus { left: 50%; }
+
+  /* Pembatas yang bisa ditarik */
+  #sideResizer {
+    display: block; position: relative; z-index: 30;
+    flex: 0 0 16px; width: 16px; margin-left: -8px; margin-right: -8px;
+    cursor: col-resize; touch-action: none; background: transparent;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #sideResizer::before {
+    content: ""; position: absolute; left: 7px; top: 0; bottom: 0; width: 2px;
+    background: var(--border);
+  }
+  #sideResizer::after {
+    content: ""; position: absolute; left: 5px; top: 50%; width: 6px; height: 40px;
+    margin-top: -20px; border-radius: 3px; background: var(--accent); opacity: .55;
+  }
+  #sideResizer:hover::before, #sideResizer.dragging::before {
+    background: var(--accent); box-shadow: var(--glow);
+  }
+  #sideResizer:hover::after, #sideResizer.dragging::after { opacity: 1; }
+  #sidebar.collapsed + #sideResizer { display: none; }
+}
+
+@media (max-width: 760px) {
+  #sideResizer { display: none !important; }
+}
