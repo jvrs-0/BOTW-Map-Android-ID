@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.content.SharedPreferences
 import android.graphics.Color
 import android.net.Uri
@@ -14,6 +16,9 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -33,6 +38,8 @@ import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
+    // Callback pemilih file dari <input type="file"> (Muat Save)
+    private var fileCb: ValueCallback<Array<Uri>>? = null
     // Inset area notch (dp), dikirim ke halaman sebagai --cut-t/r/b/l
     private var cutT = 0; private var cutR = 0; private var cutB = 0; private var cutL = 0
 
@@ -52,6 +59,30 @@ class MainActivity : Activity() {
                 if (u.host == "127.0.0.1") return false
                 try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u.toString()))) } catch (e: Exception) { }
                 return true
+            }
+        }
+        // Jembatan ke halaman: tombol putar layar (window.BotwNative.rotate). Harus dipasang sebelum loadUrl.
+        web.addJavascriptInterface(NativeBridge(), "BotwNative")
+        // Tanpa WebChromeClient, <input type="file"> di WebView tidak melakukan apa-apa (Muat Save mati)
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                view: WebView?, cb: ValueCallback<Array<Uri>>?, params: FileChooserParams?
+            ): Boolean {
+                fileCb?.onReceiveValue(null)
+                fileCb = cb
+                // accept=".sav" bukan tipe MIME, jadi pakai */* supaya game_data.sav bisa dipilih
+                val pick = Intent(Intent.ACTION_GET_CONTENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                }
+                return try {
+                    startActivityForResult(Intent.createChooser(pick, "Pilih game_data.sav"), REQ_FILE)
+                    true
+                } catch (e: Exception) {
+                    fileCb = null
+                    cb?.onReceiveValue(null)
+                    false
+                }
             }
         }
         setContentView(web)
@@ -127,6 +158,30 @@ class MainActivity : Activity() {
             "s.setProperty('--cut-t','${cutT}px');s.setProperty('--cut-r','${cutR}px');" +
             "s.setProperty('--cut-b','${cutB}px');s.setProperty('--cut-l','${cutL}px');})()"
         web.post { web.evaluateJavascript(js, null) }
+    }
+
+    /** Dipanggil dari JS (thread khusus WebView), jadi pindah ke thread UI dulu. */
+    inner class NativeBridge {
+        @JavascriptInterface
+        fun rotate() {
+            runOnUiThread {
+                val land = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+                requestedOrientation = if (land) ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                    else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == REQ_FILE) {
+            val r = if (resultCode == RESULT_OK && data != null)
+                WebChromeClient.FileChooserParams.parseResult(resultCode, data) else null
+            fileCb?.onReceiveValue(r)
+            fileCb = null
+        } else {
+            super.onActivityResult(requestCode, resultCode, data)
+        }
     }
 
     override fun onBackPressed() {
@@ -303,6 +358,7 @@ class MainActivity : Activity() {
     companion object {
         @Volatile var started = false
 
+        private const val REQ_FILE = 7701
         private const val CACHE_MS = 250L
         private const val OFFLINE_KEEP_MS = 60_000L
         private const val NOT_READY = "{\"app\":\"xnavi\",\"ok\":false,\"verified\":false}"
