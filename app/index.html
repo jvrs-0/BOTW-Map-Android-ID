@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>BOTW Map · Peta Interaktif</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M6 6h4l3 3H9l-3-3zm10 0h10v4l-4 2-3-4-3 2V6zM5 10h5l3 3H8l-3-3zm7 4h4l3 3h-4l-3-3zm7 4h4l3 3h-4l-3-3z' fill='%23f2c94c' opacity='.9'/></svg>">
+<style id="antiFlash">
+/* Sembunyikan halaman sampai terjemahan diterapkan (hindari kedipan teks Mandarin) */
+html.i18n-wait body{visibility:hidden;}
+html.i18n-wait{background:#101418;}
+html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;top:46%;text-align:center;color:#93a68f;font:14px/1.4 sans-serif;}
+</style>
+<script>
+(function(){
+  var d=document.documentElement;
+  d.classList.add('i18n-wait');
+  window.__showPage=function(){d.classList.remove('i18n-wait');};
+  setTimeout(window.__showPage,4000); /* pengaman: kalau ada skrip macet, halaman tetap tampil */
+})();
+</script>
+<link rel="stylesheet" href="css/style.css?v=94&b=20261209">
+<style>
+/* P4c：营地行图标用图钉 PNG（camp_pin）；卡片内武器清单可点（链装备卡） */
+.cp-wlink{cursor:pointer;}
+.cp-wlink:hover{background:rgba(125,211,160,.14);border-color:rgba(125,211,160,.6);}
+#campCardBody .cp-wlink{display:flex;align-items:center;gap:6px;margin:2px 0;padding:3px 8px;border:1px solid rgba(125,211,160,.35);border-radius:6px;}
+#cardExtra .cp-wlink{display:flex;align-items:center;gap:6px;margin:2px 0;padding:2px 8px;border:1px solid rgba(255,255,255,.12);border-radius:6px;}
+.cp-wmeta{font-style:normal;color:rgba(255,255,255,.55);margin-left:6px;}
+.cp-foot{font-size:11px;color:rgba(255,255,255,.45);line-height:1.5;margin:6px 0 2px;}
+.cp-empty{font-size:12px;color:rgba(255,255,255,.4);padding:4px 0;}
+.cp-lynel-h{margin:10px 0 4px;padding-top:8px;border-top:1px solid rgba(125,211,160,.35);color:#7dd3a0;font-size:12px;font-weight:600;}
+.cp-lynel-row{display:flex;align-items:center;gap:6px;margin:4px 0 2px;font-size:12px;}
+.cp-lynel-tier{color:rgba(255,255,255,.5);font-size:11px;}
+/* P4a：装备卡片「怪物营地掉落」段绿色变体（与大师模式紫同模式） */
+.flow-pts .fp.fp-camp{border-color:rgba(125,211,160,.5);}
+.flow-pts .fp.fp-camp .num{color:#7dd3a0;}
+.flow-pts .fp.fp-camp.is-cur{border-color:#7dd3a0;background:rgba(125,211,160,.16);}
+.eq-obtain-h.eq-camp-h{color:#7dd3a0;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- 侧栏 -->
+  <aside id="sidebar" data-tab="explore">
+    <div class="side-head">
+      <div class="brand-text">
+        <h1 data-i18n="app.title">旷野之息 · 全能互动地图</h1>
+        <p class="sub" data-i18n="app.subtitle">图层分类显示 · 同步游戏进度 · 实时定位导航</p>
+      </div>
+      <button id="sideClose" class="card-close" title="收起面板" data-i18n-title="side.close">×</button>
+    </div>
+    <!-- 侧栏 Tab（v1.1.7）：探索 = 搜索/组合/图层/探索度/存档；材料 = 材料·采集组 -->
+    <div class="side-tabs" role="tablist">
+      <button type="button" class="side-tab active" data-tab="explore" role="tab" aria-selected="true" data-i18n="side.tab.explore">探索</button>
+      <button type="button" class="side-tab" data-tab="material" role="tab" aria-selected="false" data-i18n="side.tab.material">材料</button>
+    </div>
+    <!-- 探索搜索 -->
+    <div class="search-wrap" id="exploreSearchWrap">
+      <input id="searchInput" type="text" placeholder="搜索神庙 / 地名 / 任务 / 物品…" autocomplete="off" data-i18n-placeholder="search.placeholder">
+      <div id="searchResults" class="hidden"></div>
+    </div>
+    <!-- 材料搜索（v1.1.8）：仅搜 74 种材料 -->
+    <div class="search-wrap" id="matSearchWrap">
+      <input id="matSearchInput" type="text" placeholder="搜索材料（如：生命、松露）…" autocomplete="off" data-i18n-placeholder="matsearch.placeholder">
+      <div id="matSearchResults" class="hidden"></div>
+    </div>
+
+    <div class="layer-actions">
+      <button id="checkAll" class="mini" data-i18n="layer.checkAll">全选</button>
+      <button id="uncheckAll" class="mini" data-i18n="layer.uncheckAll">清空</button>
+      <button id="btnHideMark" class="mini" title="设置已完成标记是否隐藏" data-i18n="layer.markSettings" data-i18n-title="layer.markSettings.title">标记设置</button>
+      <span id="layerCount" class="hint"></span>
+    </div>
+
+    <div id="layerList" class="layer-list"></div>
+
+    <!-- 探索度（v1.2.1 内嵌折叠面板：展开完整统计，面板自身滚动不截断） -->
+    <div id="statsCollapse">
+      <div class="stats-head-wrap">
+        <button type="button" class="collapsible-head" id="statsToggle"><span class="stats-arrow" aria-hidden="true"></span><span class="stats-title-txt">Progres</span></button>
+        <!-- V1.7.1：世界等级徽标挂「探索度」行右端（老大二次指示：敌人大类不协调且英文截断）。
+             与按钮平级 + 绝对定位：点徽标不触发折叠，也不受 toggle 重绘影响 -->
+        <span id="worldTierBadge" class="tier-badge hidden" title="世界档位根据存档击杀积分推算（官方缩放算法）" data-i18n-title="tier.badgeTitle"></span>
+      </div>
+      <div id="statsPanel" class="stats-body hidden"></div>
+    </div>
+
+    <div class="save-upload">
+      <div class="su-row">
+        <button id="btnSaveLoad" type="button" title="读取本机 Ryujinx/Cemu 的 game_data.sav，解析收集进度（文件仅在本机内存处理）" data-i18n="save.loadBtn" data-i18n-title="save.loadBtn.title">📂 加载存档</button>
+        <span class="su-help" id="suHelp" tabindex="0" role="button" aria-label="存档在哪里" data-i18n-aria="save.help">?</span>
+      </div>
+      <div class="su-tip hidden" id="suTip">
+        <b data-i18n-html="save.tip.file">存档文件：game_data.sav（Switch 与 Wii U·Cemu 同名，上传自动识别端序）</b>
+        <div data-i18n-html="save.tip.ryu">Ryujinx（Switch 模拟器）：<br><code>%APPDATA%\Ryujinx\bis\user\save\0000000000000008\0\1\game_data.sav</code></div>
+        <div class="su-tip-sub" data-i18n-html="save.tip.ryuSub">进入游戏 ID 目录 <code>0000000000000008\0</code> 后还有一层存档槽文件夹（0、1、2…），挑文件修改时间最新的 <code>game_data.sav</code>；找不到时 Win+R 输入 <code>%APPDATA%\Ryujinx\bis\user\save</code> 逐步进入。</div>
+        <div data-i18n-html="save.tip.cemu">Cemu（Wii U）：<br><code>%APPDATA%\Cemu\mlc01\usr\save\00050000\101c9300\user\80000001\1\game_data.sav</code></div>
+        <div class="su-tip-sub" data-i18n-html="save.tip.cemuSub">同样先进入存档槽文件夹（0、1、2…）再挑 <code>game_data.sav</code>；<code>101c9300</code> 为日版（中文补丁一般基于日版 rom），美版 <code>101c9400</code>、欧版 <code>101c9500</code>。文件只在浏览器内解析，不会上传。</div>
+        <div class="su-tip-sub" data-i18n-html="save.tip.master">大师模式存档位于 <code>6</code>、<code>7</code> 号槽文件夹（普通模式为 <code>0</code>~<code>5</code> 号槽）。</div>
+      </div>
+      <input type="file" id="saveFile" accept=".sav" hidden>
+    </div>
+
+    <footer class="side-foot">
+      <p class="foot-version"><span>BOTWMAP 1.9.0 © 2026 yalincc</span><button type="button" id="btnChangelog" class="foot-cl-btn" title="查看版本更新公告" data-i18n="foot.changelog" data-i18n-title="foot.changelog.title">📢 更新公告</button></p>
+      <p>GitHub <a href="https://github.com/jvrs-0/BOTW-Mapping" target="_blank" rel="noopener">jvrs-0/BOTW-Mapping</a> · Terjemahan Indonesia / fork dari <a href="https://github.com/yalincc/BOTWmap" target="_blank" rel="noopener">yalincc/BOTWmap</a> (MIT)</p>
+    </footer>
+  </aside>
+
+  <!-- 地图 -->
+  <main id="mapArea">
+    <button id="sideCollapse" class="side-collapse" title="收起侧栏" aria-label="收起侧栏" data-i18n-title="side.collapse" data-i18n-aria="side.collapse">‹</button>
+    <canvas id="mapCanvas"></canvas>
+    <div id="mapTip" class="map-tip hidden"></div>
+    <!-- V1.6.1 悬停名称条：鼠标划过点位时在左上角显示名称（不再弹卡，点击才弹） -->
+    <div id="hoverName" class="hidden"><span class="hn-kind"></span><span class="hn-name"></span></div>
+
+    <div id="sideMask" class="hidden"></div>
+
+    <div id="zoomControls">
+      <span id="zoomPct">100%</span>
+      <button id="zoomIn">＋</button>
+      <button id="zoomOut">－</button>
+      <button id="zoomFit" title="重置视图" data-i18n-title="map.zoomFit">⌂</button>
+      <button id="btnFollow" class="live-follow" title="开启后视图跟随玩家位置" data-i18n-title="map.follow">🎯</button>
+      <button id="btnMirror" class="live-follow" title="手机镜像：同一 WiFi 下扫码，手机/iPad 打开同一地图" data-i18n-title="map.mirror">📱</button>
+      <button id="btnClean" class="live-follow" title="隐藏界面（只留地图）" data-i18n-title="map.cleanMode">👁</button>
+    </div>
+
+    <!-- 底部浮动工具栏（靠左贴侧栏，对齐 TOTKmap） -->
+    <div class="bottom-bar" id="bottomBar">
+      <button id="btnVoice" class="tool active" title="打开语音导航设置" data-i18n-title="tool.voice.title"><span class="ico">🔊</span><span class="label" data-i18n="tool.voice">语音</span></button>
+      <button id="btnSettings" class="tool" title="地图设置（地名样式等）" data-i18n-title="tool.settings.title"><span class="ico">⚙️</span><span class="label" data-i18n="tool.settings">设置</span></button>
+    </div>
+
+    <div id="coordReadout">X: --  Z: --</div>
+    <div id="liveStatus" class="live-status off" data-i18n="map.unconnected">● 未连接</div>
+    <div id="collectBar" class="hidden">
+      <span><span data-i18n="map.collectMode">🧭 Mode koleksi ·</span> <b id="collectBarCat"></b></span>
+      <span class="dim" id="collectBarProg"></span>
+      <span id="collectBarCur"></span>
+      <button id="collectStop" type="button" data-i18n="map.collectStop">结束</button>
+    </div>
+    <!-- 手机镜像面板（V1.5.0）：同一 WiFi 下扫码/复制链接，手机/iPad 打开同源地图 -->
+    <div id="mirrorPanel" class="hidden">
+      <button id="mirrorClose" type="button" class="mp-close" title="Tutup" data-i18n-title="common.close">×</button>
+      <div class="mp-head" data-i18n="map.mirrorTitle">📱 手机镜像 · 同一 WiFi</div>
+      <div class="mp-qr"><img id="mirrorQr" alt="QR" src="" draggable="false"></div>
+      <div class="mp-url-wrap">
+        <input id="mirrorUrl" type="text" readonly spellcheck="false">
+        <button id="mirrorCopy" type="button" title="Salin tautan" data-i18n="map.mirrorCopy">复制</button>
+      </div>
+      <p class="mp-hint" data-i18n="map.mirrorHint">手机打开后：红点跟随 / 点图标导航 / 收集进度与电脑一致</p>
+    </div>
+    <div id="modeHint" class="hidden"></div>
+    <div id="toast"></div>
+
+
+    <!-- 分享弹层 -->
+    <div id="shareBox" class="hidden">
+      <div class="sb-head"><span data-i18n="share.title">分享当前地图视图</span>
+        <button id="sbClose" class="card-close">×</button>
+      </div>
+      <p class="sb-tip" data-i18n="share.tip">链接包含当前图层与视图位置，打开即可看到同一画面。</p>
+      <input id="shareUrl" type="text" readonly onclick="this.select()">
+      <button id="sbCopy" class="primary" data-i18n="share.copy">复制链接</button>
+    </div>
+
+    <!-- 帮助弹窗（Q&A） -->
+    <div id="helpBox" class="hidden">
+      <div class="sb-head"><span data-i18n="help.title">使用帮助 · Q&A</span>
+        <button id="hbClose" class="card-close" title="关闭" data-i18n-title="common.close">×</button>
+      </div>
+      <div class="hq">
+        <h4 data-i18n="help.q1">📂 加载存档（网页上传 / 自动同步）</h4>
+        <p data-i18n-html="help.a1_1">存档文件：<code>game_data.sav</code>（Switch 与 Wii U·Cemu 同名，上传后自动识别端序），拖进左侧面板或点「加载存档」即可，<b>文件只在浏览器内解析，不会上传</b>。</p>
+        <p data-i18n="help.a1_2">常见存档位置：</p>
+        <p data-i18n-html="help.a1_3">Cemu：<code>%APPDATA%\Cemu\mlc01\usr\save\00050000\101c9300\user\80000001\&lt;槽&gt;\game_data.sav</code><br>Ryujinx / Eden：<code>%APPDATA%\Ryujinx\bis\user\save\...\01007EF00011E000\&lt;槽&gt;\game_data.sav</code></p>
+        <p class="hq-note" data-i18n-html="help.a1_note">中间的用户/标题 ID 目录每个人不一样；找不到时按 <code>Win + R</code> 粘贴上面的根路径回车，逐层进到 <code>game_data.sav</code> 为止。<code>101c9300</code> 为日版（中文补丁一般基于日版 rom），美版 <code>101c9400</code>、欧版 <code>101c9500</code>。</p>
+        <hr>
+        <h4 data-i18n="help.q2">🔄 进度是怎么同步的</h4>
+        <p data-i18n-html="help.a2_1">上传存档后，浏览器本地解析出神庙 / 塔 / 克洛格 / 主线回忆 / 神兽的收集状态，写进本机浏览器，<b>离线再打开也保留</b>。</p>
+        <p data-i18n-html="help.a2_2">用 <b>xnavi</b> 实时定位时，进度自动同步：xnavi 每 2 秒检查你的存档文件，<b>游戏保存后 ≤2 秒自动刷新</b>，与上传共用同一套进度；手动勾选是叠加，不会冲突，<b>以存档为准</b>。</p>
+        <hr>
+        <h4 data-i18n="help.q3">🧭 xnavi 实时定位（本机）</h4>
+        <p data-i18n-html="help.a3_1">下载 <a href="https://github.com/yalincc/BOTWmap/releases" target="_blank" rel="noopener">xnavi</a> 解压，先启动模拟器进游戏，双击 <code>xnavi.exe</code> → 开始定位。支持 <b>Cemu / Ryujinx / Eden</b> 三平台，自动识别，几秒锁定；游戏里走路/滑翔/传送，网页红点实时跟随。</p>
+        <p data-i18n-html="help.a3_2">存档自动探测；自动找不到时，在 xnavi 设置里手动填对应平台的 BOTW 存档路径即可。</p>
+        <p data-i18n-html="help.a3_3">回忆 / 克洛格标注的卡片里有「收集」按钮：开启后自动导航到离你最近的未收集点，收集完成（游戏内保存或手动勾选）自动前往下一个；底部横幅「结束」可随时退出。</p>
+        <hr>
+        <h4 data-i18n="help.q4">📁 存档 Q&A（xnavi）</h4>
+        <p data-i18n-html="help.a4_1"><b>提示 "no usable save anchor found"？</b> 找不到可用存档（定位锚点 + 进度同步都需要它）。通常是：模拟器目录不常见 → 设置里手动填存档路径；游戏还没保存过 → 进游戏存一次档。</p>
+        <p data-i18n-html="help.a4_2"><b>存档槽 0-5 加载哪个？</b> xnavi 自动取最近修改的槽（BOTW 轮转写 6 槽，最近写过的最接近当前状态）；不同槽是不同时刻的存档，不要手动指定旧槽，否则进度会显示旧数据。</p>
+        <p data-i18n-html="help.a4_3"><b>红点是读存档还是内存？</b> 读内存（只读不修改游戏），存档只做定位辅助判据 + 进度来源。</p>
+        <hr>
+        <h4 data-i18n="help.q5">❓ 常见问题</h4>
+        <p data-i18n="help.a5_1">为什么宝箱 / 英杰·EX 回忆一直是 0？—— 这两类在存档里没有逐项记录，只能手动勾选。</p>
+        <p data-i18n="help.a5_2">克洛格计数器和实际数量不一致？—— 以游戏内实际收集为准（逐项记录），计数器仅供参考。</p>
+        <p data-i18n="help.a5_3">手机上能用吗？—— 能，上传存档即可；实时定位（红点跟随）仅限本机 xnavi。</p>
+      </div>
+    </div>
+
+    <!-- 截图大图灯箱（v1.1.1） -->
+    <div id="imgLightbox" class="hidden">
+      <div id="lbBack"></div>
+      <img id="lbImg" alt="">
+      <div id="lbMeta"></div>
+      <button id="lbClose" class="card-close" title="Tutup" data-i18n-title="common.close">×</button>
+    </div>
+
+    <!-- 设置弹层（V1.8.0：单行紧凑重构，地名文字样式移入高级设置） -->
+    <div id="settingsBox" class="hidden">
+      <div class="sb-head"><span data-i18n="settings.title">地图设置</span>
+        <button id="stClose" class="card-close">×</button>
+      </div>
+
+      <!-- 1. 语言（单行） -->
+      <div class="st-group st-inline">
+        <div class="st-label" data-i18n="settings.langShort">语言</div>
+        <div class="st-options" id="stLang">
+          <button class="st-opt" data-v="en" data-i18n="settings.lang.en">English</button>
+          <button class="st-opt" data-v="id" data-i18n="settings.lang.id">Bahasa Indonesia</button>
+        </div>
+      </div>
+
+      <!-- 2. 完成标记（单行 + 隐藏态展开类目） -->
+      <div class="st-group">
+        <div class="st-inline">
+          <div class="st-label" data-i18n="settings.doneMode">完成标记</div>
+          <div class="st-options" id="stDoneMode">
+            <button class="st-opt" data-v="dim" data-i18n="settings.doneMode.default">默认</button>
+            <button class="st-opt" data-v="hide" data-i18n="settings.doneMode.hide">隐藏</button>
+          </div>
+        </div>
+        <div class="st-cats hidden" id="stHideCats">
+          <div class="st-slabel" style="width:auto" data-i18n="settings.doneCats">完成标记类型</div>
+          <div class="st-chips" id="stHideChips"></div>
+        </div>
+      </div>
+
+      <!-- 3. 名称显示（4 项：探索收集 / 宝箱装备 / 任务名称各自配缩放下拉，地区名称纯开关） -->
+      <div class="st-group">
+        <div class="st-label" data-i18n="settings.mapDisplay">名称显示</div>
+        <div class="st-options st-name-list" id="stMapDisplay">
+          <div class="st-name-item">
+            <button type="button" class="st-opt" id="stPillIconNames" data-k="iconNames" data-i18n="settings.mapDisplay.explore">探索收集</button>
+            <select id="stIconZoom" class="st-zoom-sel" aria-label="Level zoom nama eksplorasi/koleksi" data-i18n-aria="settings.zoomAria.explore">
+              <option value="800">≥800%</option>
+              <option value="1000">≥1000%</option>
+              <option value="1200">≥1200%</option>
+              <option value="1600" selected>≥1600%</option>
+              <option value="2000">≥2000%</option>
+            </select>
+          </div>
+          <div class="st-name-item">
+            <button type="button" class="st-opt" id="stPillChestEquipNames" data-k="chestEquipNames" data-i18n="settings.mapDisplay.chestEquip">宝箱装备</button>
+            <select id="stChestEquipZoom" class="st-zoom-sel" aria-label="Level zoom nama peti/perlengkapan" data-i18n-aria="settings.zoomAria.chestEquip">
+              <option value="800">≥800%</option>
+              <option value="1000">≥1000%</option>
+              <option value="1200">≥1200%</option>
+              <option value="1600" selected>≥1600%</option>
+              <option value="2000">≥2000%</option>
+            </select>
+          </div>
+          <div class="st-name-item">
+            <button type="button" class="st-opt" id="stPillTaskNames" data-k="taskNames" data-i18n="settings.mapDisplay.task">任务名称</button>
+            <select id="stTaskZoom" class="st-zoom-sel" aria-label="Level zoom nama quest" data-i18n-aria="settings.zoomAria.task">
+              <option value="800">≥800%</option>
+              <option value="1000">≥1000%</option>
+              <option value="1200">≥1200%</option>
+              <option value="1600">≥1600%</option>
+              <option value="2000" selected>≥2000%</option>
+            </select>
+          </div>
+          <button type="button" class="st-opt" id="stPillRegionNames" data-k="regionShow" data-i18n="settings.mapDisplay.region">地区名称</button>
+        </div>
+      </div>
+
+      <!-- 4. 附加显示（合并轨迹与特殊怪，点选开关） -->
+      <div class="st-group">
+        <div class="st-label" data-i18n="settings.extraDisplay">附加显示</div>
+        <div class="st-options" id="stExtraDisplay">
+          <button type="button" class="st-opt" id="stExDragon" data-k="dragonPath" data-i18n="settings.extra.dragon">龙的轨迹</button>
+          <button type="button" class="st-opt" id="stExTrail" data-k="liveTrail" data-i18n="settings.extra.trail">移动轨迹</button>
+          <button type="button" class="st-opt st-act" id="stExClearTrail" data-k="clearTrail" data-i18n="settings.extra.clearTrail">清轨迹</button>
+          <button type="button" class="st-opt" id="stExDlcQuest" data-k="dlcQuest" data-i18n="settings.extra.dlcQuest">DLC2 一击剑怪</button>
+          <button type="button" class="st-opt" id="stExMasterMode" data-k="masterMode" data-i18n="settings.extra.masterMode">大师模式怪</button>
+        </div>
+      </div>
+
+      <!-- 5. 手动标记方案（对齐 TOTKmap：多方案切换/新建/改名/删除/清空，不被存档覆盖） -->
+      <div class="st-group" id="stManualProfileGroup">
+        <div class="st-label"><span data-i18n="settings.manualProfiles">Profil penanda manual</span><span id="stMpCount" class="st-mp-cnt"></span></div>
+        <div class="st-mp-row">
+          <select id="stMpSelect" class="st-zoom-sel st-mp-sel" aria-label="Ganti profil penanda manual" data-i18n-aria="settings.mp.switchAria"></select>
+          <button type="button" class="st-opt" id="stMpNew" data-i18n="settings.mp.new">Baru</button>
+          <button type="button" class="st-opt" id="stMpRename" data-i18n="settings.mp.rename">Ubah nama</button>
+          <button type="button" class="st-opt" id="stMpDel" data-i18n="settings.mp.delete">Hapus</button>
+          <button type="button" class="st-opt st-act" id="stMpClear" data-i18n="settings.mp.clear">Kosongkan</button>
+        </div>
+      </div>
+
+      <div class="st-foot">
+        <button id="btnAdvSettings" class="mini adv-entry-btn" type="button" data-i18n="settings.advMore">Pengaturan lanjutan lainnya</button>
+        <button id="stReset" class="mini" data-i18n="settings.reset">恢复默认设置</button>
+      </div>
+    </div>
+
+    <!-- 高级设置独立弹窗（由 js/adv-settings.js 渲染与管理） -->
+    <div id="advModal" class="adv-overlay hidden"></div>
+
+    <!-- 信息卡片（V1.6.5 卡片系统重构） -->
+    <div id="infoCard" class="fd-card hidden">
+      <div class="card-head fd-card-head tk-grip">
+        <span id="cardCat" class="chip fd-chip tk-chip"></span>
+        <span id="cardDoneTick" class="tk-done-tick hidden" title="已完成" data-i18n-title="card.doneTick">✓</span>
+        <span class="tk-grip-acts" id="cardHeadActs">
+          <button type="button" id="cardMobExpand" class="tk-icon-btn mob-only mob-expand-btn" title="展开/收起" data-i18n-title="card.expandToggle">⤢</button>
+          <button id="cardClose" class="card-close fd-card-close tk-close" aria-label="Tutup" data-i18n-aria="common.close">×</button>
+        </span>
+      </div>
+      <div class="mob-scroll">
+      <div class="tk-title-row">
+        <h3 id="cardName" class="fd-card-name tk-name"></h3>
+        <button type="button" class="tk-copy" id="cardCopyBtn" title="复制名称" data-i18n="card.copy" data-i18n-title="card.copy.title">[复制]</button>
+      </div>
+      <div id="cardEn" class="card-en fd-card-en qcard-en"></div>
+      <!-- 材料卡片：图鉴图 + 区域/坐标/位置 meta + 用途 -->
+      <img id="cardImg" class="card-img hidden" src="" alt="">
+      <div id="cardMeta" class="card-meta hidden">
+        <div class="meta-row fd-row"><span class="meta-label fd-l" data-i18n="card.region">区域</span><span class="meta-val fd-v" id="cardMetaRegion"></span></div>
+        <div class="meta-row fd-row"><span class="meta-label fd-l" data-i18n="card.coord">坐标</span><span class="meta-val fd-v fd-num" id="cardMetaCoord"></span></div>
+        <div class="meta-row fd-row"><span class="meta-label fd-l" data-i18n="card.pos">位置</span><span class="meta-val fd-v" id="cardMetaPos"></span></div>
+      </div>
+      <div id="cardUsage" class="card-usage fd-row hidden"><span class="usage-label fd-l" data-i18n="card.usage">用途</span><span id="cardUsageVal" class="fd-v fd-v-accent"></span></div>
+      <div class="card-body">
+        <div id="cardRegion" class="row fd-row"></div>
+        <div id="cardTower" class="row fd-row"></div>
+        <div id="cardCoord" class="row fd-row"></div>
+        <div id="cardKorok" class="hidden"></div>
+        <div id="cardExtra"></div>
+      </div>
+      </div>
+      <div class="card-actions fd-actions">
+        <button id="cardNav" class="primary nav hidden" data-i18n="card.nav">导航</button>
+        <button id="cardCollect" class="primary collect hidden" data-i18n="card.collect">收集</button>
+        <button id="cardDone" class="primary" data-i18n="card.done">标记完成</button>
+        <button id="cardUndone" class="ghost hidden" data-i18n="card.undone">取消标记</button>
+        <button id="cardDelPin" class="danger hidden" data-i18n="card.delPin">删除标记</button>
+      </div>
+    </div>
+  
+    <!-- 任务卡片（V1.6.0） -->
+    <div id="questCard" class="hidden">
+      <div id="questCardBody"></div>
+    </div>
+
+    <!-- 装备卡片（V1.6.0） -->
+    <div id="equipCard" class="hidden">
+      <div id="equipCardBody"></div>
+    </div>
+
+    <!-- 宝箱卡片（V1.6.1）：点 DLC / 大师模式宝箱点查看内容物与归属 -->
+    <div id="chestCard" class="hidden">
+      <div id="chestCardBody"></div>
+    </div>
+
+    <!-- 营地卡片（V1.6.4 / P4c）：点怪物营地图标查看怪物/档位/手持武器清单 -->
+    <div id="campCard" class="hidden">
+      <div id="campCardBody"></div>
+    </div>
+  </main>
+
+</div>
+
+<!-- 版本更新公告弹窗（必须置于 script 之前，确保 UI.init 时 DOM 已就绪） -->
+<div id="changelogModal" class="cl-modal hidden" role="dialog" aria-modal="true" aria-labelledby="clTitle">
+  <div class="cl-card">
+    <div class="cl-head">
+      <h3 id="clTitle" data-i18n="cl.title">🎉 版本更新公告</h3>
+      <button type="button" id="clClose" class="cl-close" aria-label="关闭" title="关闭" data-i18n-aria="cl.close" data-i18n-title="cl.close">×</button>
+    </div>
+    <div id="changelogBody" class="cl-body"></div>
+    <div class="cl-foot">
+      <button type="button" id="clAck" class="cl-ack" data-i18n="cl.ack">我知道了</button>
+    </div>
+  </div>
+</div>
+
+<script src="data/i18n/zh.js?v=21&b=20261209"></script>
+<script src="data/i18n/en.js?v=20&b=20261208"></script>
+<script src="data/i18n/id.js?v=2"></script>
+<script src="data/i18n/quests_en.js?v=1&b=1641016"></script>
+<script src="data/i18n/quests_id.js?v=1"></script>
+<script src="data/i18n/inline_id.js?v=2"></script>
+<script src="js/i18n.js?v=7&b=20261208"></script>
+<script src="js/data.js?v=8&b=20261208"></script>
+<script src="js/enemies.js?v=4&b=20261107"></script>
+<!-- 官方缩放链 tier 视图数据件与混装模块（§12 官方缩放） -->
+<script src="data/enemy-tiers/scaling.js?v=1&b=1641016"></script>
+<script src="data/enemy-tiers/tier-0.js?v=2&b=20261107"></script>
+<script src="data/enemy-tiers/tier-1.js?v=2&b=20261107"></script>
+<script src="data/enemy-tiers/tier-2.js?v=2&b=20261107"></script>
+<script src="data/enemy-tiers/tier-3.js?v=2&b=20261107"></script>
+<script src="data/enemy-tiers/quest.js?v=1&b=1641016"></script>
+<script src="data/enemy-tiers/hardmode.js?v=2&b=20261107"></script>
+<script src="js/enemy-tiers.js?v=11&b=20261203"></script>
+<script src="js/dragon_paths.js?v=3&b=1641016"></script>
+<script src="js/supercluster.min.js"></script>
+<script src="js/regions.js?v=rn6&b=1641016"></script>
+<script src="js/adv-settings.js?v=8&b=20261208"></script>
+<script src="js/map.js?v=73&b=20261216"></script>
+<script src="js/card-layout.js?v=12&b=20261209"></script>
+<script src="js/spot-mark.js?v=1&b=1641016"></script>
+<script src="js/ui.js?v=121&b=20261216"></script>
+<script src="js/main.js?v=13&b=20261203"></script>
+<script src="js/korok_paths.js?v=1&b=20261122"></script>
+<script src="data/marker_heights.js?v=1&b=20261122"></script>
+<script src="voice/voice-nav.js?v=7&b=20261209"></script>
+<script src="js/live.js?v=57&b=20261209"></script>
+<script src="data/quest_save.js?v=2&b=1641016"></script>
+<!-- P4b：武器收集查找表（IsGet_Weapon 190 条，save_upload.js 反查；其余大表按需加载） -->
+<script src="data/weapon_collect_save.js?v=2&b=1641016"></script>
+<script src="js/save_upload.js?v=36&b=20261209"></script>
+<script src="data/quests.js?v=11&b=20261208"></script>
+<!-- V1.6.2 · M3：任务板块拆 5 模块（data → done → canvas → flow → panel → card），quest.js 只做装配 + 门面 -->
+<script src="js/quest/quest-data.js?v=5&b=20261208"></script>
+<script src="js/quest/quest-done.js?v=4&b=20261209"></script>
+<script src="js/quest/quest-canvas.js?v=9&b=20261210"></script>
+<script src="js/quest/quest-flow.js?v=4&b=1641016"></script>
+<script src="js/quest/quest-panel.js?v=8&b=20261208"></script>
+<script src="js/quest/quest-card.js?v=19&b=20261210"></script>
+<script src="js/quest.js?v=25&b=1641016"></script>
+<!-- P4a：武器图鉴库（196 条，含营地来源）+ 营地刷点表（卡片内定位反查，L3 图层属 P4c） -->
+<script src="data/weapon_dex.js?v=3&b=1641016"></script>
+<script src="data/weapons.js?v=1&b=1641016"></script>
+<script src="data/armors.js?v=1&b=1641016"></script>
+<script src="data/camp_weapons.js?v=1&b=1641016"></script>
+<script src="js/equip.js?v=50&b=20261209"></script>
+<!-- V1.6.1：DLC / 大师模式宝箱层（数据在前，模块在后） -->
+<script src="data/chests.js?v=4&b=1641016"></script>
+<!-- 触发型宝箱查表（狗狗/DLC埋藏/联动/大树，非常驻；生成器 source/build_chest_trigger.js） -->
+<script src="data/chest_trigger.js?v=4&b=20261201"></script>
+<!-- 可升级武器宝箱缩放链（生成器 source/build_chest_scaling.py，阈值 = 面板隐藏分） -->
+<script src="data/chest_scaling.js?v=1&b=20261209"></script>
+<script src="js/chest.js?v=42&b=20261209"></script>
+<script src="js/camp.js?v=26&b=20261208"></script>
+<script>if(window.__showPage)window.__showPage();</script>
+</body>
+</html>
+
+
+
+
+
+
+

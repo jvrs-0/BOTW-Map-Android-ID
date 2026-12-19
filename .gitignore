@@ -1,0 +1,15 @@
+# Android / Gradle
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+
+# Sistem / editor
+Thumbs.db
+Desktop.ini
+.DS_Store
+.idea/
+
+# Berkas lokal
+*.log
