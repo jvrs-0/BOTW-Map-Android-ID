@@ -904,7 +904,7 @@ const UI = (() => {
   }
 
   /* ---------- 版本更新公告弹窗（每版首开自动弹一次，底部可随时回看） ---------- */
-  const APP_VERSION = '0.6.1';
+  const APP_VERSION = '0.7.1';
   const K_SEEN_VER = 'botwmap.seenVer.v1';
   const ANNOUNCEMENTS = [
     {
@@ -1036,6 +1036,30 @@ const UI = (() => {
   ];
   /* Catatan perubahan BOTW Map (APK): versi terbaru di atas. id = Indonesia, en = Inggris. */
   const APP_LOG = [
+    {
+      ver: "v0.7.1",
+      date: "2026-12-20",
+      id: [
+        "Tombol putar layar ditambahkan di bar bawah: ketuk untuk berganti portrait dan landscape tanpa membuka pengaturan HP"
+      ],
+      en: [
+        "Added a rotate-screen button in the bottom bar: tap to switch between portrait and landscape without opening the phone settings"
+      ]
+    },
+    {
+      ver: "v0.7.0",
+      date: "2026-12-20",
+      id: [
+        "Muat Save kini membuka pemilih file di APK",
+        "Warna panel Progres, dialog Pengaturan, Pengaturan lanjutan, dan bantuan diselaraskan ke navy dan cyan",
+        "Tombol Kembalikan ke Default tidak lagi mengubah bahasa ke Mandarin"
+      ],
+      en: [
+        "Load Save now opens the file picker in the APK",
+        "Progress panel, Settings, Advanced settings and help dialogs now follow the navy and cyan theme",
+        "The Reset to Default button no longer switches the language to Chinese"
+      ]
+    },
     {
       ver: "v0.6.1",
       date: "2026-12-20",
@@ -2792,7 +2816,7 @@ const UI = (() => {
       map.iconNameMinPct = 1600;
       map.chestEquipNameMinPct = 1600;
       map.taskNameMinPct = 2000;
-      if (window.I18N) window.I18N.setLang('zh');
+      if (window.I18N) window.I18N.setLang('id');
       S.save(); saveStyle(); map.draw(); syncStyle(); syncSettings();
       chipsWrap.querySelectorAll('.st-chip').forEach(c => {
         c.classList.toggle('on', !!S.s.hideCats[c.dataset.cat]);
