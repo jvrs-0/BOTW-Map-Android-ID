@@ -1,4 +1,4 @@
-/* ui-topbar.js — UI-05: label bar atas (id/en), pil Online/Offline, tombol filter.
+/* ui-topbar.js v2 — UI-05 (v2: tab Progres tidak lagi menggeser dokumen): label bar atas (id/en), pil Online/Offline, tombol filter.
    Tidak menyentuh mesin peta; hanya meneruskan klik ke tombol yang sudah ada. */
 (function () {
   'use strict';
@@ -58,8 +58,13 @@
     if (tab && side && side.getAttribute('data-tab') !== 'explore') tab.click();
     var p = $('statsPanel'), tg = $('statsToggle');
     if (p && tg && p.classList.contains('hidden')) tg.click();
+    /* Jangan pakai scrollIntoView: menggeser dokumen (body overflow:hidden tetap bisa
+       digulir lewat skrip) sehingga seluruh layout naik. Geser hanya kontainer sidebar. */
     var sc = $('statsCollapse');
-    if (sc && sc.scrollIntoView) sc.scrollIntoView({ block: 'nearest' });
+    if (sc && side) {
+      try { side.scrollTop = Math.max(0, sc.offsetTop - 8); } catch (e) {}
+    }
+    if (window.__botwLockScroll) window.__botwLockScroll();
   }
   for (var i = 0; i < tabs.length; i++) {
     tabs[i].addEventListener('click', function () {

@@ -1,4 +1,4 @@
-/* ui-split.js v2 — sidebar yang bisa ditarik (UI-03) + canvas ikut menyesuaikan (UI-04).
+/* ui-split.js v3 (v3: penjaga scroll dokumen) — sidebar yang bisa ditarik (UI-03) + canvas ikut menyesuaikan (UI-04).
    v2: penjaga sinkron ukuran canvas. Setiap kali ukuran buffer canvas tidak sama
    dengan ukuran tampilnya, map._resize() dipanggil. Memperbaiki peta yang
    gepeng/mengecil setelah menu diketuk atau jendela berubah. Mesin peta tidak diubah. */
@@ -32,6 +32,25 @@
           Math.abs(c.height - Math.round(r.height * dpr)) > 1) m._resize();
     } catch (e) {}
   }
+
+  /* Penjaga scroll dokumen (v3): body overflow:hidden tetap bisa tergulir lewat skrip
+     (scrollIntoView, fokus). Kalau itu terjadi seluruh layout naik dan bar atas hilang.
+     Kembalikan ke 0 setiap kali dokumen, #app, atau #mapArea tergulir. */
+  var appEl = document.getElementById('app');
+  function lockScroll() {
+    try {
+      var se = document.scrollingElement || document.documentElement;
+      if (se.scrollTop || se.scrollLeft) { se.scrollTop = 0; se.scrollLeft = 0; }
+      if (document.body.scrollTop || document.body.scrollLeft) { document.body.scrollTop = 0; document.body.scrollLeft = 0; }
+      if (appEl && (appEl.scrollTop || appEl.scrollLeft)) { appEl.scrollTop = 0; appEl.scrollLeft = 0; }
+      if (area.scrollTop || area.scrollLeft) { area.scrollTop = 0; area.scrollLeft = 0; }
+    } catch (e) {}
+  }
+  window.__botwLockScroll = lockScroll;
+  document.addEventListener('scroll', function (e) {
+    var t = e.target, se = document.scrollingElement || document.documentElement;
+    if (t === document || t === se || t === document.body || t === appEl || t === area) lockScroll();
+  }, true);
 
   var rafAt = 0;
   function resizeMap(quick) {
@@ -92,5 +111,5 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) resizeMap(); });
 
   /* Jaring pengaman: cek ringan tiap 0,5 detik saat halaman terlihat */
-  setInterval(function () { if (!document.hidden) syncMap(); }, 500);
+  setInterval(function () { if (!document.hidden) { lockScroll(); syncMap(); } }, 500);
 })();
