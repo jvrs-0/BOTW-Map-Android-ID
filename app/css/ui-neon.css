@@ -237,3 +237,91 @@ body { background: var(--bg); }
   .tb-tab:hover { color: var(--accent2); }
   .tb-tab.active, .tb-tab.press { color: var(--accent); border-bottom-color: var(--accent); text-shadow: 0 0 8px rgba(76, 212, 242, .5); }
 }
+
+
+/* =====================================================================
+   v4: bar atas selebar layar + sembunyi di mode bersih (tombol mata)
+   ===================================================================== */
+body.clean-mode #topBar, body.clean-mode #sideResizer { display: none !important; }
+
+@media (min-width: 761px) {
+  #topBar {
+    position: fixed; top: 0; left: 0; right: 0; height: 46px; z-index: 24;
+    justify-content: flex-end; padding: 0 10px 0 12px;
+  }
+  .tb-brand { display: flex; align-items: center; gap: 10px; margin-right: auto; min-width: 0; }
+  .tb-brand .brand-logo { flex: 0 0 30px; width: 30px; height: 30px; color: var(--accent); filter: drop-shadow(0 0 4px rgba(76, 212, 242, .45)); }
+  .tb-brand-text { min-width: 0; line-height: 1.1; }
+  .tb-brand-text b {
+    display: block; font-family: Cinzel, "Trajan Pro", Georgia, "Times New Roman", serif;
+    font-size: 17px; font-weight: 700; letter-spacing: .6px; font-variant: small-caps; color: var(--gold); white-space: nowrap;
+  }
+  .tb-brand-text span { display: block; margin-top: 2px; font-size: 9.5px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+
+  /* Brand pindah ke bar atas; sidebar mulai di bawah bar */
+  .side-head { display: none; }
+  #sidebar { margin-top: 46px; height: calc(100vh - 46px); height: calc(100dvh - 46px); }
+  #sideCollapse, body.sidebar-collapsed #sideCollapse { top: 58px; }
+}
+@media (max-width: 760px) {
+  .tb-brand { display: none; }
+}
+
+/* =====================================================================
+   UI-06: kategori akordeon, nama tidak terpotong, footer
+   ===================================================================== */
+#layerList { padding: 6px 10px 10px; }
+.lg-group:not([data-group="材料"]) {
+  margin: 0 0 8px; border: 1px solid rgba(76, 212, 242, .16); border-radius: 12px;
+  background: rgba(15, 24, 48, .55); overflow: hidden;
+}
+.lg-group:not([data-group="材料"]) > .lg {
+  margin: 0; padding: 9px 10px; gap: 8px; font-size: 13.5px; letter-spacing: .3px;
+  color: var(--text); background: rgba(76, 212, 242, .06);
+}
+.lg-group:not([data-group="材料"]) > .lg > span { display: flex; align-items: center; flex: 1; min-width: 0; }
+/* Panah chevron (ganti tanda teks bawaan) */
+.lg-group:not([data-group="材料"]) > .lg > span::before {
+  content: ""; width: 8px; height: 8px; margin-right: 10px; flex: none;
+  border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent);
+  transform: rotate(45deg) translate(-2px, -2px); transition: transform .15s;
+}
+.lg-group.collapsed:not([data-group="材料"]) > .lg > span::before { content: ""; transform: rotate(-45deg); }
+/* Lencana jumlah layer (atribut data-n dipasang ui-topbar.js pada <span> judul) */
+.lg-group:not([data-group="材料"]) > .lg > span[data-n]::after {
+  content: attr(data-n); margin-left: 8px; padding: 1px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; color: var(--accent); background: rgba(76, 212, 242, .12);
+}
+.lg-btn { border-radius: 8px; border-color: rgba(76, 212, 242, .3); color: var(--accent2); padding: 3px 9px; }
+.lg-btn:hover { background: rgba(76, 212, 242, .12); color: #fff; }
+
+/* Isi grup: kolom otomatis (1 kolom di sidebar sempit), nama boleh 2 baris */
+.lg-group:not([data-group="材料"]) .lrows {
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 0 4px; padding: 4px 6px 6px;
+}
+.lg-group:not([data-group="材料"]) .lrow { padding: 6px 8px; border-radius: 8px; }
+.lg-group:not([data-group="材料"]) .lrow .lname {
+  white-space: normal; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.2; color: var(--text);
+}
+.lrow:hover { background: rgba(76, 212, 242, .07); }
+.lrow.on { background: rgba(76, 212, 242, .10); }
+.lrow.on .lname, .lrow.on .lprog { color: var(--accent2); }
+.lrow .lprog { color: var(--text-dim); }
+
+/* Bar Progres dan tombol Muat Save: dari cokelat/emas ke navy/cyan */
+#statsCollapse { background: rgba(76, 212, 242, .05); border-top: 1px solid rgba(76, 212, 242, .28); }
+#statsCollapse .collapsible-head { color: var(--text); }
+#statsCollapse .collapsible-head:hover { background: rgba(76, 212, 242, .09); color: var(--accent2); }
+.save-upload { border-top-color: rgba(76, 212, 242, .18); }
+.save-upload button#btnSaveLoad {
+  background: rgba(76, 212, 242, .07); border: 1px dashed rgba(76, 212, 242, .55); color: var(--accent2); border-radius: 10px;
+}
+.save-upload button#btnSaveLoad:hover { background: rgba(76, 212, 242, .15); }
+.su-help { border-color: rgba(76, 212, 242, .5); color: var(--accent); }
+.su-help:hover, .su-help:focus { background: rgba(76, 212, 242, .15); }
+
+/* Footer */
+.side-foot { border-top-color: rgba(76, 212, 242, .18); }
+.side-foot .foot-version { color: var(--text); }
+.foot-cl-btn { color: var(--accent2); }
+.side-foot a:hover { color: var(--accent); }
