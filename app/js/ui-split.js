@@ -1,6 +1,7 @@
-/* ui-split.js — sidebar yang bisa ditarik (UI-03) + canvas ikut menyesuaikan (UI-04).
-   Tidak mengubah mesin peta: hanya memanggil map._resize() yang sudah ada,
-   yang menjaga zoom, posisi, dan marker (anchor di pusat tampilan). */
+/* ui-split.js v2 — sidebar yang bisa ditarik (UI-03) + canvas ikut menyesuaikan (UI-04).
+   v2: penjaga sinkron ukuran canvas. Setiap kali ukuran buffer canvas tidak sama
+   dengan ukuran tampilnya, map._resize() dipanggil. Memperbaiki peta yang
+   gepeng/mengecil setelah menu diketuk atau jendela berubah. Mesin peta tidak diubah. */
 (function () {
   'use strict';
   var KEY = 'botw.sideW', MIN = 240, DEF = 320;
@@ -19,18 +20,27 @@
   }
   function save(w) { try { localStorage.setItem(KEY, String(Math.round(clamp(w)))); } catch (e) {} }
 
-  /* UI-04: resize canvas, dibatasi satu kali per frame */
-  var pending = false;
-  function resizeMap() {
-    if (pending) return;
-    pending = true;
-    requestAnimationFrame(function () {
-      pending = false;
-      try {
-        var m = (typeof map !== 'undefined') ? map : window.map;
-        if (m && typeof m._resize === 'function' && m.canvas) m._resize();
-      } catch (e) {}
-    });
+  /* Bandingkan buffer canvas dengan kotak tampilnya; _resize() hanya bila beda. */
+  function syncMap() {
+    try {
+      var m = (typeof map !== 'undefined') ? map : window.map;
+      if (!m || typeof m._resize !== 'function' || !m.canvas) return;
+      var c = m.canvas, r = c.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return;
+      var dpr = m.dpr || window.devicePixelRatio || 1;
+      if (Math.abs(c.width - Math.round(r.width * dpr)) > 1 ||
+          Math.abs(c.height - Math.round(r.height * dpr)) > 1) m._resize();
+    } catch (e) {}
+  }
+
+  var rafAt = 0;
+  function resizeMap(quick) {
+    var now = Date.now();
+    if (!rafAt || now - rafAt > 250) {
+      rafAt = now;
+      requestAnimationFrame(function () { rafAt = 0; syncMap(); });
+    }
+    if (!quick) { setTimeout(syncMap, 150); setTimeout(syncMap, 500); }
   }
 
   setW(load());
@@ -53,7 +63,7 @@
   h.addEventListener('pointermove', function (e) {
     if (!dragging) return;
     setW(startW + (e.clientX - startX));
-    resizeMap();
+    resizeMap(true);
   });
   function end() {
     if (!dragging) return;
@@ -69,11 +79,18 @@
     setW(curW() + d); save(curW()); resizeMap(); e.preventDefault();
   });
 
-  /* Semua perubahan ukuran area peta (drag, tutup/buka panel, split-screen Android,
-     rotasi) lewat satu pengamat. */
-  if (window.ResizeObserver) new ResizeObserver(resizeMap).observe(area);
-  else window.addEventListener('resize', resizeMap);
+  /* Semua pemicu perubahan ukuran */
+  if (window.ResizeObserver) new ResizeObserver(function () { resizeMap(); }).observe(area);
+  window.addEventListener('resize', function () {
+    setW(parseInt(getComputedStyle(root).getPropertyValue('--side-w'), 10) || load());
+    resizeMap();
+  });
+  window.addEventListener('orientationchange', function () { resizeMap(); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { resizeMap(); });
+  document.addEventListener('click', function () { resizeMap(); }, true);
+  document.addEventListener('transitionend', function () { resizeMap(true); }, true);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) resizeMap(); });
 
-  /* Jendela menyempit: jaga batas lebar panel */
-  window.addEventListener('resize', function () { setW(parseInt(getComputedStyle(root).getPropertyValue('--side-w'), 10) || load()); });
+  /* Jaring pengaman: cek ringan tiap 0,5 detik saat halaman terlihat */
+  setInterval(function () { if (!document.hidden) syncMap(); }, 500);
 })();
