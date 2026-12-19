@@ -1,4 +1,4 @@
-/* ui-topbar.js v3 (v3: pil di bar atas, lencana jumlah grup) — UI-05 (v2: tab Progres tidak lagi menggeser dokumen): label bar atas (id/en), pil Online/Offline, tombol filter.
+/* ui-topbar.js v4 (v4: tombol layer, kompas, pil progres) (v3: pil di bar atas, lencana jumlah grup) — UI-05 (v2: tab Progres tidak lagi menggeser dokumen): label bar atas (id/en), pil Online/Offline, tombol filter.
    Tidak menyentuh mesin peta; hanya meneruskan klik ke tombol yang sudah ada. */
 (function () {
   'use strict';
@@ -84,6 +84,26 @@
     }
     if (window.__botwLockScroll) window.__botwLockScroll();
   }
+  /* UI-07b: tombol layer (buka/tutup panel), kompas (reset tampilan), pil progres */
+  var bl = $('btnLayers');
+  if (bl) bl.addEventListener('click', function () { var c = $('sideCollapse'); if (c) c.click(); });
+  var cp = $('compass');
+  if (cp) cp.addEventListener('click', function () { var f = $('zoomFit'); if (f) f.click(); });
+  var pp = $('progPill');
+  if (pp) pp.addEventListener('click', function () { openProgress(); });
+  /* Persen = angka % pertama di panel Progres (judul "Eksplorasi NN%") */
+  function updateProg() {
+    var p = $('statsPanel'), b = pp && pp.querySelector('b');
+    if (!p || !b) return;
+    var m = (p.textContent || '').match(/(\d+(?:[.,]\d+)?)\s*%/);
+    var t = m ? m[1] + '%' : '--%';
+    if (b.textContent !== t) b.textContent = t;
+  }
+  var sp = $('statsPanel');
+  if (sp && window.MutationObserver) new MutationObserver(updateProg).observe(sp, { childList: true, subtree: true, characterData: true });
+  updateProg();
+  setInterval(updateProg, 3000);
+
   for (var i = 0; i < tabs.length; i++) {
     tabs[i].addEventListener('click', function () {
       var k = this.getAttribute('data-act');

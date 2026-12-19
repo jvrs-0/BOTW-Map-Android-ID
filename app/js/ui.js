@@ -904,7 +904,7 @@ const UI = (() => {
   }
 
   /* ---------- 版本更新公告弹窗（每版首开自动弹一次，底部可随时回看） ---------- */
-  const APP_VERSION = '1.9.0';
+  const APP_VERSION = '0.6.0';
   const K_SEEN_VER = 'botwmap.seenVer.v1';
   const ANNOUNCEMENTS = [
     {
@@ -1034,6 +1034,159 @@ const UI = (() => {
       ]
     }
   ];
+  /* Catatan perubahan BOTW Map (APK): versi terbaru di atas. id = Indonesia, en = Inggris. */
+  const APP_LOG = [
+    {
+      ver: "v0.6.0",
+      date: "2026-12-20",
+      id: [
+        "Kontrol peta bergaya baru: layer, zoom, reset tampilan, lokasi, dan mata emas",
+        "Kompas dan pil progres ditambahkan di peta",
+        "Nama aplikasi menjadi BOTW Map; dialog Yang Baru bertema navy dan cyan"
+      ],
+      en: [
+        "New map controls: layers, zoom, reset view, location and a gold eye button",
+        "Added a compass and a progress pill on the map",
+        "App renamed to BOTW Map; this dialog now uses the navy and cyan theme"
+      ]
+    },
+    {
+      ver: "v0.5.0",
+      date: "2026-12-20",
+      id: [
+        "Layar penuh: status bar dan bar navigasi disembunyikan, gesek dari tepi untuk memunculkannya",
+        "Area notch kamera dipakai; bar atas menjangkau tepi layar"
+      ],
+      en: [
+        "Full screen: status and navigation bars hidden, swipe from the edge to reveal them",
+        "The camera notch area is used; the top bar reaches the screen edge"
+      ]
+    },
+    {
+      ver: "v0.4.0",
+      date: "2026-12-19",
+      id: [
+        "Bar atas selebar layar dan ikut hilang di mode bersih (tombol mata)",
+        "Kategori berbentuk akordeon dengan lencana jumlah; nama layer tidak lagi terpotong",
+        "Tab Bahan tampil sebagai kartu akordeon; warna Progres dan Muat Save diselaraskan",
+        "Footer baru dengan kredit yalincc/BOTWmap (MIT)"
+      ],
+      en: [
+        "Full-width top bar that also hides in clean mode (eye button)",
+        "Accordion categories with count badges; layer names are no longer cut off",
+        "Materials tab shown as accordion cards; Progress and Load Save colors matched to the theme",
+        "New footer crediting yalincc/BOTWmap (MIT)"
+      ]
+    },
+    {
+      ver: "v0.3.0",
+      date: "2026-12-19",
+      id: [
+        "Bar atas dengan tab Peta, Progres, dan Pengaturan",
+        "Header Hyrule Atlas, pencarian dengan tombol filter, serta tab Jelajah dan Bahan berikon",
+        "Perbaikan layout yang tergulir ke atas saat membuka Progres di landscape"
+      ],
+      en: [
+        "Top bar with Map, Progress and Settings tabs",
+        "Hyrule Atlas header, search with a filter button, and icon tabs for Explore and Materials",
+        "Fixed the layout scrolling up when opening Progress in landscape"
+      ]
+    },
+    {
+      ver: "v0.2.0",
+      date: "2026-12-19",
+      id: [
+        "Tema Neon Fantasy Balanced (navy, cyan, emas) tanpa blur supaya WebView tetap ringan",
+        "Layout split-screen: panel kiri dan peta tampil bersamaan, pembatas bisa ditarik",
+        "Perbaikan peta gepeng setelah layout berubah"
+      ],
+      en: [
+        "Neon Fantasy Balanced theme (navy, cyan, gold) without blur to keep the WebView light",
+        "Split-screen layout: sidebar and map side by side, with a draggable divider",
+        "Fixed the squashed map after layout changes"
+      ]
+    },
+    {
+      ver: "v0.1.0",
+      date: "2026-12-19",
+      id: [
+        "Repo baru yang bersih: berkas bawaan versi PC dan alat yang tidak dipakai dibuang",
+        "Dites di HP: tanpa teks Mandarin dan posisi Link langsung muncul setelah travel ke shrine"
+      ],
+      en: [
+        "Clean new repository: PC-only files and unused tools removed",
+        "Tested on a phone: no Chinese text left and Link shows up right after traveling to a shrine"
+      ]
+    },
+    {
+      ver: "v0.0.5",
+      date: "2026-12-19",
+      id: [
+        "Posisi Link lebih stabil: cache 250 ms dan posisi terakhir dipertahankan saat shrine atau loading",
+        "Perbaikan galat arah hadap kosong yang membuat pembacaan posisi gagal",
+        "Pesan jelas bila port 8766 dipakai aplikasi lain"
+      ],
+      en: [
+        "More stable Link position: 250 ms cache and the last position kept during shrines and loading",
+        "Fixed an empty heading value that made position reads fail",
+        "Clear message when port 8766 is used by another app"
+      ]
+    },
+    {
+      ver: "v0.0.4",
+      date: "2026-12-19",
+      id: [
+        "Terjemahan tahap 2: toast Muat Save, kartu bahan, kartu quest DLC, kamp monster, dan peti",
+        "Kedipan teks Mandarin saat APK dibuka hilang (layar \"Memuat peta\")"
+      ],
+      en: [
+        "Translation phase 2: Load Save toasts, material cards, DLC quest cards, monster camps and chests",
+        "Removed the flash of Chinese text when the app opens (a \"Loading map\" screen)"
+      ]
+    },
+    {
+      ver: "v0.0.3",
+      date: "2026-12-19",
+      id: [
+        "Dialog Pengaturan dan Pengaturan lanjutan diterjemahkan penuh",
+        "Tombol bahasa Mandarin dihapus; pilihan lama dialihkan ke Indonesia",
+        "Terjemahan teks tertanam di live.js dan main.js (tahap 1)"
+      ],
+      en: [
+        "Settings and Advanced settings dialogs fully translated",
+        "Chinese language button removed; old selections fall back to Indonesian",
+        "Translated hardcoded text in live.js and main.js (phase 1)"
+      ]
+    },
+    {
+      ver: "v0.0.2",
+      date: "2026-12-19",
+      id: [
+        "Audit bahasa: kamus Indonesia dan Inggris menggantikan teks Mandarin",
+        "Tab Bahan bersih dari huruf Mandarin",
+        "Modul save editor dibuang"
+      ],
+      en: [
+        "Language audit: Indonesian and English dictionaries replace the Chinese text",
+        "Materials tab is free of Chinese characters",
+        "Save editor module removed"
+      ]
+    },
+    {
+      ver: "v0.0.1",
+      date: "2026-12-18",
+      id: [
+        "Prototipe APK pertama: peta interaktif berjalan di WebView dengan server lokal",
+        "Posisi dan arah Link dari BOTW Recomp tampil langsung di peta",
+        "Build APK lewat GitHub Actions"
+      ],
+      en: [
+        "First APK prototype: the interactive map runs in a WebView with a local server",
+        "Link position and heading from BOTW Recomp show live on the map",
+        "APK built through GitHub Actions"
+      ]
+    }
+  ];
   let syncAnnouncementFn = null;
   function initAnnouncement() {
     const modal = $('changelogModal');
@@ -1052,10 +1205,17 @@ const UI = (() => {
         openBtn.textContent = isEn ? __L('📢 Changelog') : '📢 更新公告';
         openBtn.title = isEn ? __L('View version changelog') : '查看版本更新公告';
       }
-      body.innerHTML = ANNOUNCEMENTS.slice(0, 3).map(a => {
-        const items = (isEn ? a.en : a.zh).map(t => `<li>${esc(isEn ? __L(t) : t)}</li>`).join('');
+      const lc = (document.documentElement.getAttribute('lang') || 'id').toLowerCase();
+      const isId = lc.indexOf('id') === 0;
+      const verHtml = (a, texts) => {
+        const items = texts.map(t => `<li>${esc(t)}</li>`).join('');
         return `<div class="cl-ver"><div class="cl-ver-head"><span class="cl-ver-tag">${esc(a.ver)}</span><span class="cl-ver-date">${esc(a.date)}</span></div><ul class="cl-list">${items}</ul></div>`;
-      }).join('');
+      };
+      const appHtml = APP_LOG.map(a => verHtml(a, isId ? a.id : a.en)).join('');
+      const upList = ANNOUNCEMENTS.slice(0, 3);
+      const upHtml = upList.map(a => verHtml(a, (isEn ? a.en : a.zh).map(t => isEn ? __L(t) : t))).join('');
+      const upTitle = isId ? 'Data peta (yalincc)' : 'Map data (yalincc)';
+      body.innerHTML = appHtml + `<details class="cl-up"><summary>${esc(upTitle)} · ${upList.length}</summary>${upHtml}</details>`;
     };
     syncAnnouncementFn = renderBody;
 
