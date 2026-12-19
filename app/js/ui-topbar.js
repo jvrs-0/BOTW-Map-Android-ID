@@ -1,4 +1,4 @@
-/* ui-topbar.js v2 — UI-05 (v2: tab Progres tidak lagi menggeser dokumen): label bar atas (id/en), pil Online/Offline, tombol filter.
+/* ui-topbar.js v3 (v3: pil di bar atas, lencana jumlah grup) — UI-05 (v2: tab Progres tidak lagi menggeser dokumen): label bar atas (id/en), pil Online/Offline, tombol filter.
    Tidak menyentuh mesin peta; hanya meneruskan klik ke tombol yang sudah ada. */
 (function () {
   'use strict';
@@ -12,15 +12,33 @@
     return l.indexOf('en') === 0 ? T.en : T.id;
   }
 
-  var pill = $('onlinePill'), live = $('liveStatus');
+  var live = $('liveStatus');
+  /* Ada dua pil: satu di header sidebar (mode laci) dan satu di bar atas (mode split) */
   function updatePill() {
-    if (!pill) return;
+    var pills = document.querySelectorAll('.pill-st');
     var on = !!(live && live.classList.contains('on'));
     var t = dict();
-    pill.classList.toggle('off', !on);
-    var b = pill.querySelector('b');
-    if (b) b.textContent = on ? t.on : t.off;
+    for (var i = 0; i < pills.length; i++) {
+      pills[i].classList.toggle('off', !on);
+      var b = pills[i].querySelector('b');
+      if (b) b.textContent = on ? t.on : t.off;
+    }
   }
+  /* Jumlah layer per grup untuk lencana di header kategori (CSS: attr(data-n)) */
+  function tagCounts() {
+    var groups = document.querySelectorAll('#layerList .lg-group[data-group]');
+    for (var i = 0; i < groups.length; i++) {
+      var g = groups[i];
+      if (g.getAttribute('data-group') === '材料') continue;
+      var span = g.querySelector('.lg > span');
+      if (!span) continue;
+      var n = String(g.querySelectorAll('.lrow').length);
+      if (span.getAttribute('data-n') !== n) span.setAttribute('data-n', n);
+    }
+  }
+  var ll = $('layerList');
+  if (ll && window.MutationObserver) new MutationObserver(tagCounts).observe(ll, { childList: true, subtree: true });
+  tagCounts();
   function applyLabels() {
     var t = dict();
     var els = document.querySelectorAll('[data-lbl]');
