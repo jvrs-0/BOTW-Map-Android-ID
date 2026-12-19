@@ -410,3 +410,76 @@ html, body { background: var(--bg); }
   #sidebar { box-sizing: border-box; padding-top: var(--safe-t); }
 }
 
+
+/* =====================================================================
+   v7 / UI-07b: kontrol peta, kompas, pil progres, dialog Yang Baru
+   ===================================================================== */
+:root {
+  --ico-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z'/%3E%3C/svg%3E");
+  --ico-minus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 11h16v2H4z'/%3E%3C/svg%3E");
+  --ico-home: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z'/%3E%3C/svg%3E");
+  --ico-eye: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 5c5 0 9 4.5 10 7-1 2.5-5 7-10 7S3 14.5 2 12c1-2.5 5-7 10-7zm0 3a4 4 0 100 8 4 4 0 000-8zm0 2a2 2 0 110 4 2 2 0 010-4z'/%3E%3C/svg%3E");
+  --ico-layers: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3l9 5-9 5-9-5 9-5zm0 11.5l7.4-4.1L21 11.3l-9 5-9-5 1.6-.9L12 14.5zm0 3.5l7.4-4.1L21 14.8l-9 5-9-5 1.6-.9L12 18z'/%3E%3C/svg%3E");
+}
+
+/* Tombol kanan: emoji diganti ikon garis; tombol HP (mirror) tidak berguna di APK */
+#btnMirror, #mirrorPanel { display: none !important; }
+#zoomControls button { font-size: 0 !important; position: relative; }
+#zoomControls button::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px;
+  background: currentColor; -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat;
+}
+#btnLayers { --m: var(--ico-layers); }
+#zoomIn { --m: var(--ico-plus); }
+#zoomOut { --m: var(--ico-minus); }
+#zoomFit { --m: var(--ico-home); }
+#btnFollow { --m: var(--ico-target); }
+#btnClean { --m: var(--ico-eye); color: #f2c94c !important; border-color: rgba(242, 201, 76, .55) !important; }
+#btnClean:hover { box-shadow: 0 0 8px rgba(242, 201, 76, .35); }
+#zoomPct {
+  align-self: center; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+  color: var(--accent2); background: rgba(11, 16, 32, .94); border: 1px solid var(--border);
+}
+#btnLayers { display: none; }
+@media (min-width: 761px) { #btnLayers { display: block; } }
+
+/* Kompas (hiasan + reset tampilan) */
+#compass {
+  position: absolute; z-index: 6; width: 46px; height: 46px; padding: 0; cursor: pointer;
+  top: calc(12px + var(--safe-t)); right: 74px; border-radius: 50%;
+  color: var(--accent2); background: rgba(11, 16, 32, .94); border: 1px solid var(--border);
+  -webkit-tap-highlight-color: transparent;
+}
+#compass svg { display: block; width: 100%; height: 100%; }
+#compass:active { border-color: var(--accent); }
+@media (min-width: 761px) { #compass { top: calc(58px + var(--safe-t)); } }
+
+/* Pil progres kanan bawah */
+#progPill {
+  position: absolute; z-index: 6; right: 74px; bottom: 14px; display: inline-flex; align-items: center; gap: 7px;
+  height: 36px; padding: 0 14px 0 11px; border-radius: 999px; cursor: pointer; font-family: inherit;
+  color: var(--accent2); background: rgba(11, 16, 32, .94); border: 1px solid rgba(76, 212, 242, .45);
+  font-size: 13px; font-weight: 700; -webkit-tap-highlight-color: transparent;
+}
+#progPill .tb-ico { width: 16px; height: 16px; }
+#progPill:active { background: rgba(76, 212, 242, .14); }
+
+body.clean-mode #compass, body.clean-mode #progPill { display: none !important; }
+
+/* Dialog "Yang Baru": dari hijau/cokelat ke navy/cyan */
+.cl-card { background: #0e1426 !important; border: 1px solid rgba(76, 212, 242, .35) !important; }
+.cl-head, .cl-foot { border-color: rgba(76, 212, 242, .2) !important; }
+.cl-head h3 { color: #f2c94c; }
+.cl-close { border-color: rgba(76, 212, 242, .4) !important; color: var(--accent2) !important; background: none !important; }
+.cl-ack { background: var(--accent) !important; color: #07101e !important; border-color: var(--accent) !important; }
+
+/* v8: bagian "Data peta (yalincc)" di dialog Yang Baru dilipat */
+.cl-up { margin-top: 6px; border-top: 1px dashed rgba(76, 212, 242, .3); padding-top: 8px; }
+.cl-up > summary {
+  cursor: pointer; padding: 8px 2px; font-size: 13px; font-weight: 700; letter-spacing: .3px;
+  color: var(--accent2); list-style: none;
+}
+.cl-up > summary::-webkit-details-marker { display: none; }
+.cl-up > summary::before { content: "\25B8"; display: inline-block; margin-right: 8px; color: var(--accent); }
+.cl-up[open] > summary::before { content: "\25BE"; }
+
