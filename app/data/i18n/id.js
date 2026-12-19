@@ -377,7 +377,7 @@ window.BOTW_I18N.id = {
   "cl.ack": "Mengerti",
   "map.cleanMode": "Sembunyikan UI (hanya peta)",
   "map.cleanRestore": "Tampilkan UI",
-  "map.unlocated": "Belum terkunci",
+  "map.unlocated": "Posisi belum terdeteksi",
   "side.expand": "Buka ›",
   "side.foldShort": "Ciutkan",
   "side.expandTitle": "Buka Sidebar",
