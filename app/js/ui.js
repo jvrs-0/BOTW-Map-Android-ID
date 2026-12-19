@@ -904,7 +904,7 @@ const UI = (() => {
   }
 
   /* ---------- 版本更新公告弹窗（每版首开自动弹一次，底部可随时回看） ---------- */
-  const APP_VERSION = '0.6.0';
+  const APP_VERSION = '0.6.1';
   const K_SEEN_VER = 'botwmap.seenVer.v1';
   const ANNOUNCEMENTS = [
     {
@@ -1036,6 +1036,20 @@ const UI = (() => {
   ];
   /* Catatan perubahan BOTW Map (APK): versi terbaru di atas. id = Indonesia, en = Inggris. */
   const APP_LOG = [
+    {
+      ver: "v0.6.1",
+      date: "2026-12-20",
+      id: [
+        "Tampilan portrait dirapikan: pil progres dan kompas dipindah supaya tidak menimpa bar bawah",
+        "Tombol Ciutkan dan Buka dihapus; tombol layer di kontrol peta membuka dan menutup panel",
+        "Tombol tutup di panel portrait dipindah ke pojok kanan atas"
+      ],
+      en: [
+        "Portrait layout cleaned up: the progress pill and compass moved so they no longer overlap the bottom bar",
+        "Removed the Collapse and Open buttons; the layers button in the map controls now opens and closes the panel",
+        "The close button on the portrait panel moved to the top right corner"
+      ]
+    },
     {
       ver: "v0.6.0",
       date: "2026-12-20",
