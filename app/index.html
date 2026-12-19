@@ -20,7 +20,7 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
 })();
 </script>
 <link rel="stylesheet" href="css/style.css?v=94&b=20261209">
-<link rel="stylesheet" href="css/ui-neon.css?v=1">
+<link rel="stylesheet" href="css/ui-neon.css?v=2">
 <style>
 /* P4c：营地行图标用图钉 PNG（camp_pin）；卡片内武器清单可点（链装备卡） */
 .cp-wlink{cursor:pointer;}
@@ -46,10 +46,12 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
   <!-- 侧栏 -->
   <aside id="sidebar" data-tab="explore">
     <div class="side-head">
+      <svg class="brand-logo" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 24c6-9 13-13 20-13s14 4 20 13c-6 9-13 13-20 13S10 33 4 24z"/><circle cx="24" cy="24" r="7"/><circle cx="24" cy="24" r="2.4" fill="currentColor"/><path d="M24 3v5M12 7l2.5 4M36 7l-2.5 4M24 45v-4"/></svg>
       <div class="brand-text">
-        <h1 data-i18n="app.title">旷野之息 · 全能互动地图</h1>
-        <p class="sub" data-i18n="app.subtitle">图层分类显示 · 同步游戏进度 · 实时定位导航</p>
+        <h1>Hyrule Atlas</h1>
+        <p class="sub">BOTW Mapping</p>
       </div>
+      <span id="onlinePill" class="pill-st off"><i></i><b>Offline</b></span>
       <button id="sideClose" class="card-close" title="收起面板" data-i18n-title="side.close">×</button>
     </div>
     <!-- 侧栏 Tab（v1.1.7）：探索 = 搜索/组合/图层/探索度/存档；材料 = 材料·采集组 -->
@@ -60,6 +62,7 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
     <!-- 探索搜索 -->
     <div class="search-wrap" id="exploreSearchWrap">
       <input id="searchInput" type="text" placeholder="搜索神庙 / 地名 / 任务 / 物品…" autocomplete="off" data-i18n-placeholder="search.placeholder">
+      <button type="button" id="btnSearchFilter" class="search-filter" title="Filter penanda"></button>
       <div id="searchResults" class="hidden"></div>
     </div>
     <!-- 材料搜索（v1.1.8）：仅搜 74 种材料 -->
@@ -68,6 +71,7 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
       <div id="matSearchResults" class="hidden"></div>
     </div>
 
+    <div class="cat-head" id="catHead"><span data-lbl="cat">Kategori</span></div>
     <div class="layer-actions">
       <button id="checkAll" class="mini" data-i18n="layer.checkAll">全选</button>
       <button id="uncheckAll" class="mini" data-i18n="layer.uncheckAll">清空</button>
@@ -113,6 +117,11 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
   <!-- 地图 -->
   <main id="mapArea">
     <button id="sideCollapse" class="side-collapse" title="收起侧栏" aria-label="收起侧栏" data-i18n-title="side.collapse" data-i18n-aria="side.collapse">‹</button>
+    <nav id="topBar" aria-label="Menu utama">
+      <button type="button" class="tb-tab active" data-act="map"><i class="tb-ico i-map"></i><span data-lbl="map">Peta</span></button>
+      <button type="button" class="tb-tab" data-act="prog"><i class="tb-ico i-prog"></i><span data-lbl="prog">Progres</span></button>
+      <button type="button" class="tb-tab" data-act="set"><i class="tb-ico i-set"></i><span data-lbl="set">Pengaturan</span></button>
+    </nav>
     <canvas id="mapCanvas"></canvas>
     <div id="mapTip" class="map-tip hidden"></div>
     <!-- V1.6.1 悬停名称条：鼠标划过点位时在左上角显示名称（不再弹卡，点击才弹） -->
@@ -448,6 +457,7 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
 <script src="js/chest.js?v=42&b=20261209"></script>
 <script src="js/camp.js?v=26&b=20261208"></script>
 <script src="js/ui-split.js?v=1"></script>
+<script src="js/ui-topbar.js?v=1"></script>
 <script>if(window.__showPage)window.__showPage();</script>
 </body>
 </html>
