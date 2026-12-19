@@ -109,7 +109,7 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
     </div>
 
     <footer class="side-foot">
-      <p class="foot-version"><span>BOTW Map 0.7.1 · data peta 1.9.0 · © 2026 yalincc</span><button type="button" id="btnChangelog" class="foot-cl-btn" title="查看版本更新公告" data-i18n="foot.changelog" data-i18n-title="foot.changelog.title">📢 更新公告</button></p>
+      <p class="foot-version"><span>BOTW Map 0.8.0 · data peta 1.9.0 · © 2026 yalincc</span><button type="button" id="btnChangelog" class="foot-cl-btn" title="查看版本更新公告" data-i18n="foot.changelog" data-i18n-title="foot.changelog.title">📢 更新公告</button></p>
       <p>Terjemahan Indonesia oleh jvrs-0 · berbasis <a href="https://github.com/yalincc/BOTWmap" target="_blank" rel="noopener">yalincc/BOTWmap</a> (MIT)</p>
     </footer>
   </aside>
@@ -325,6 +325,41 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
         </div>
       </div>
 
+      <!-- 6. Overlay mengambang (hanya tampil di APK: butuh window.BotwNative.overlayToggle) -->
+      <div class="st-group st-inline" id="stOverlayGroup" style="display:none">
+        <div class="st-label" id="stOverlayLbl">Overlay mengambang (uji coba)</div>
+        <div class="st-options">
+          <button type="button" class="st-opt" id="stOverlayBtn">Nyalakan</button>
+        </div>
+      </div>
+      <script>(function(){
+        var g=document.getElementById('stOverlayGroup'),b=document.getElementById('stOverlayBtn'),l=document.getElementById('stOverlayLbl');
+        var N=window.BotwNative; if(!g||!b||!l||!N||!N.overlayToggle) return;
+        var on=false; try{ on=!!N.overlayRunning(); }catch(e){}
+        var T={
+          id:{lbl:'Overlay mengambang (uji coba)',on:'Matikan',off:'Nyalakan',
+              perm:'Izinkan \u201CTampil di atas aplikasi lain\u201D untuk BOTW Map, lalu kembali dan ketuk tombol ini lagi.',
+              started:'Overlay aktif. Pindah ke game, lalu ketuk ikon peta untuk membuka.',stopped:'Overlay dimatikan.'},
+          en:{lbl:'Floating overlay (beta)',on:'Turn off',off:'Turn on',
+              perm:'Allow \u201CDisplay over other apps\u201D for BOTW Map, then come back and tap this button again.',
+              started:'Overlay is on. Switch to the game, then tap the map icon to open it.',stopped:'Overlay turned off.'}
+        };
+        function L(){ return T[document.documentElement.lang==='en'?'en':'id']; }
+        function paint(){ var t=L(); l.textContent=t.lbl; b.textContent=on?t.on:t.off; b.classList.toggle('sel',on); }
+        function say(m){ try{ if(window.UI&&window.UI.toast){ window.UI.toast(m); return; } }catch(e){} }
+        g.style.display=''; paint();
+        b.addEventListener('click',function(e){
+          e.preventDefault(); var r='';
+          try{ r=String(N.overlayToggle()); }catch(x){ return; }
+          var t=L();
+          if(r==='on'){ on=true; say(t.started); }
+          else if(r==='off'){ on=false; say(t.stopped); }
+          else if(r==='perm'){ say(t.perm); }
+          paint();
+        });
+        try{ new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['lang']}); }catch(e){}
+      })();</script>
+
       <div class="st-foot">
         <button id="btnAdvSettings" class="mini adv-entry-btn" type="button" data-i18n="settings.advMore">Pengaturan lanjutan lainnya</button>
         <button id="stReset" class="mini" data-i18n="settings.reset">恢复默认设置</button>
@@ -437,7 +472,7 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
 <script src="js/map.js?v=73&b=20261216"></script>
 <script src="js/card-layout.js?v=12&b=20261209"></script>
 <script src="js/spot-mark.js?v=1&b=1641016"></script>
-<script src="js/ui.js?v=125&b=20261220"></script>
+<script src="js/ui.js?v=126&b=20261220"></script>
 <script src="js/main.js?v=13&b=20261203"></script>
 <script src="js/korok_paths.js?v=1&b=20261122"></script>
 <script src="data/marker_heights.js?v=1&b=20261122"></script>
