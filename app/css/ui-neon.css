@@ -500,3 +500,55 @@ body.clean-mode #compass, body.clean-mode #progPill { display: none !important; 
   }
 }
 
+
+/* =====================================================================
+   v10 / UI-08: panel Progres, dialog Pengaturan, Pengaturan lanjutan, bantuan
+   Judul tetap emas; permukaan navy; keadaan terpilih cyan.
+   ===================================================================== */
+/* Panel Progres */
+.prog-group-title { color: var(--accent2); background: rgba(76, 212, 242, .08); border-left: 3px solid var(--accent); }
+.prog-group-title .pgt-pct { color: var(--text); }
+.prog-group-title.done .pgt-pct { color: #7dffa0; }
+.prog-row .pr-name { color: var(--fd-text-2); }
+.prog-row .pr-val { color: var(--accent2); }
+.prog-row.done .pr-val { color: #7dffa0; }
+.prog-row.pending .pr-name, .prog-row.pending .pr-val { color: var(--fd-text-4); }
+.prog-row.col2 { border-left-color: rgba(76, 212, 242, .18); }
+.stats h4 { color: var(--accent2); }
+.stat-bar { background: #12203a; }
+.stat-bar > i { background: linear-gradient(90deg, var(--gold-dim), var(--accent)); }
+
+/* Dialog Pengaturan dan bantuan */
+#settingsBox, #helpBox { background: var(--panel-solid); border-color: rgba(76, 212, 242, .35); }
+.st-opt, .st-chip, .st-fold, .st-zoom-sel { background: #101a33; border-color: var(--border); }
+.st-zoom-sel { color: var(--accent2); }
+.st-opt:hover, .st-chip:hover, .st-fold:hover, .st-zoom-sel:hover:not(:disabled) { border-color: var(--accent); }
+.st-opt.sel { border-color: var(--accent); color: var(--accent); background: rgba(76, 212, 242, .12); }
+.hq p b { color: var(--accent2); }
+.hq code { color: var(--accent2); background: rgba(76, 212, 242, .07); border-color: rgba(76, 212, 242, .30); }
+.hq hr { border-top-color: rgba(76, 212, 242, .18); }
+
+/* Pengaturan lanjutan */
+.adv-overlay { background: rgba(5, 8, 18, .78); }
+.adv-head, .adv-foot { background: #0c1328; }
+.adv-preview-bar { background: #0a1124; }
+.adv-preview-canvas { border-color: rgba(76, 212, 242, .28); }
+.adv-sec { background: rgba(76, 212, 242, .035); border-color: rgba(76, 212, 242, .12); }
+.adv-sec-title { border-bottom-color: rgba(76, 212, 242, .14); }
+.adv-def { color: var(--fd-text-3); }
+/* Teks Indonesia lebih panjang: tombol boleh turun baris, label tidak terpotong, tanpa gulir samping */
+.adv-body { overflow-x: hidden; }
+.adv-opts { flex-wrap: wrap; }
+.adv-opts .st-opt { flex: 1 1 auto; white-space: normal; }
+.adv-rl { width: 96px; white-space: normal; line-height: 1.2; }
+.adv-slider-row > :first-child { flex: 0 0 96px; white-space: normal; line-height: 1.2; }
+::-webkit-scrollbar-corner { background: transparent; }
+@media (max-width: 600px) { .adv-rl { width: 96px; font-size: 11.5px; } }
+
+
+/* =====================================================================
+   v11: tombol putar layar (hanya tampil di APK; disembunyikan skrip kecil di index.html)
+   ===================================================================== */
+#btnRotate[hidden] { display: none !important; }
+.bottom-bar #btnRotate { padding-left: 9px; padding-right: 9px; }
+.bottom-bar #btnRotate .ico { font-size: 14px; line-height: 1; }
