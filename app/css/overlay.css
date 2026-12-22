@@ -1,0 +1,22 @@
+/* Overlay mode (?ov=1). Mini = peta bulat; Sheet = UI penuh. */
+html.ov-mini, html.ov-mini body { background: transparent !important; }
+body.ov-mini { clip-path: circle(50% at 50% 50%); }
+body.ov-mini::after {
+  content: ""; position: fixed; inset: 0; border-radius: 50%;
+  border: 3px solid #3DD6F5; pointer-events: none; z-index: 2000;
+}
+body.ov-mini #topBar, body.ov-mini #sidebar, body.ov-mini #sideResizer,
+body.ov-mini #sideCollapse, body.ov-mini #sideMask, body.ov-mini #compass,
+body.ov-mini #progPill, body.ov-mini .bottom-bar, body.ov-mini #zoomControls,
+body.ov-mini #liveStatus, body.ov-mini #coordReadout, body.ov-mini #hoverName,
+body.ov-mini #collectBar, body.ov-mini #toast, body.ov-mini #cleanBottomDock,
+body.ov-mini #infoCard, body.ov-mini #chestCard, body.ov-mini #equipCard,
+body.ov-mini #questCard, body.ov-mini #campCard { display: none !important; }
+body.ov-mini #mapArea {
+  position: fixed !important; inset: 0 !important; width: 100vw !important;
+  height: 100vh !important; margin: 0 !important;
+}
+/* Sheet: sidebar bisa di-scroll dengan sentuhan */
+body.ov-sheet #sidebar, body.ov-sheet #sidebar .layer-list {
+  touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+}

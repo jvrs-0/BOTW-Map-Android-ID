@@ -39,7 +39,7 @@ import android.widget.TextView
 import android.widget.Toast
 
 /**
- * Overlay peta (prototipe): gelembung bulat melayang di atas game; ketuk = buka panel peta.
+ * Overlay peta: gelembung -> minimap bulat (peta saja) -> lembar penuh (menu).
  * Berjalan sebagai foreground service. Dimatikan secara default, dinyalakan dari Pengaturan di app.
  *
  * Untuk uji FPS: ukuran panel (S/M/L) dan batas frame gambar (15/30/60) bisa diganti dari header
@@ -55,6 +55,12 @@ class OverlayService : Service() {
     private var panel: LinearLayout? = null
     private var bubbleShown = false
     private var panelShown = false
+    private var miniShown = false
+    private var mode = 0 // 0 gelembung, 1 minimap bulat, 2 lembar penuh
+    private var mini: FrameLayout? = null
+    private var miniHold: FrameLayout? = null
+    private var sheetBody: FrameLayout? = null
+    private lateinit var miniLp: WindowManager.LayoutParams
     private var sizeIdx = 1
     private var fpsIdx = 1
     private var keyboardOn = false
@@ -164,8 +170,13 @@ class OverlayService : Service() {
     private fun cleanup() {
         bubble?.let { if (bubbleShown) try { wm.removeView(it) } catch (e: Exception) { } }
         panel?.let { if (panelShown) try { wm.removeView(it) } catch (e: Exception) { } }
+        mini?.let { if (miniShown) try { wm.removeView(it) } catch (e: Exception) { } }
         bubbleShown = false
         panelShown = false
+        miniShown = false
+        mini = null
+        miniHold = null
+        sheetBody = null
         web?.let { w ->
             (w.parent as? ViewGroup)?.removeView(w)
             w.stopLoading()
@@ -183,13 +194,13 @@ class OverlayService : Service() {
     @SuppressLint("SetJavaScriptEnabled")
     private fun build() {
         val w = WebView(ui)
-        w.setBackgroundColor(Color.parseColor("#0B1020"))
+        w.setBackgroundColor(Color.TRANSPARENT)
         w.settings.javaScriptEnabled = true
         w.settings.domStorageEnabled = true
         // Suara navigasi harus bisa bunyi tanpa menyentuh panel saat main
         w.settings.mediaPlaybackRequiresUserGesture = false
         w.webViewClient = object : WebViewClient() {
-            override fun onPageFinished(view: WebView?, url: String?) { applyFps() }
+            override fun onPageFinished(view: WebView?, url: String?) { applyFps(); applyMode() }
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val u = request.url
                 if (u.host == "127.0.0.1") return false
@@ -230,12 +241,11 @@ class OverlayService : Service() {
         title.gravity = Gravity.CENTER_VERTICAL
         title.setPadding(dp(10), 0, dp(6), 0)
         header.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
-        tvSize = hdrBtn(SIZE_NAMES[sizeIdx]) { cycleSize() }
         tvFps = hdrBtn("${FPS_OPTS[fpsIdx]}fps") { cycleFps() }
         tvKb = hdrBtn("Aa") { toggleKeyboard() }
-        val tvMin = hdrBtn("\u2013") { collapse() }
+        val tvMin = hdrBtn("Mini") { showMini() }
         val tvClose = hdrBtn("\u00D7") { shutdown() }
-        for (t in listOf(tvSize!!, tvFps!!, tvKb!!, tvMin, tvClose)) {
+        for (t in listOf(tvFps!!, tvKb!!, tvMin, tvClose)) {
             header.addView(t, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
 
@@ -247,12 +257,16 @@ class OverlayService : Service() {
         p.background = pbg
         p.setPadding(dp(1), dp(1), dp(1), dp(1))
         p.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(34)))
-        p.addView(w, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        val sb = FrameLayout(ui)
+        sheetBody = sb
+        p.addView(sb, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         panel = p
         panelLp = newLp(dp(300), dp(200), false)
         panelLp.x = prefs.getInt("px", -1)
         panelLp.y = prefs.getInt("py", dp(8))
         drag(title, p, panelLp, null)
+
+        buildMini()
 
         // Gelembung
         val b = FrameLayout(ui)
@@ -272,8 +286,9 @@ class OverlayService : Service() {
         val (sw, _) = screenSize()
         bubbleLp.x = prefs.getInt("bx", sw - bs - dp(8))
         bubbleLp.y = prefs.getInt("by", dp(120))
-        drag(b, b, bubbleLp) { showPanel() }
+        drag(b, b, bubbleLp) { showMini() }
 
+        attachWeb(sb)
         w.loadUrl(APP_URL)
     }
 
@@ -297,10 +312,44 @@ class OverlayService : Service() {
         bubbleShown = false
     }
 
-    private fun showPanel() {
-        val p = panel ?: return
-        if (panelShown) return
+    private fun attachWeb(c: ViewGroup) {
+        val w = web ?: return
+        (w.parent as? ViewGroup)?.removeView(w)
+        c.addView(w, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    }
+
+    private fun hideAll() {
+        if (keyboardOn) setKeyboard(false)
         hideBubble()
+        panel?.let { if (panelShown) try { wm.removeView(it) } catch (e: Exception) { }; panelShown = false }
+        mini?.let { if (miniShown) try { wm.removeView(it) } catch (e: Exception) { }; miniShown = false }
+    }
+
+    /** Minimap bulat: hanya peta, kontrol kecil di sudut. */
+    private fun showMini() {
+        val m = mini ?: return
+        hideAll()
+        mode = 1
+        miniHold?.let { attachWeb(it) }
+        applySize()
+        try {
+            wm.addView(m, miniLp)
+            miniShown = true
+        } catch (e: Exception) {
+            toast("Overlay gagal: ${e.message}")
+            shutdown()
+            return
+        }
+        applyMode()
+        applyFps()
+    }
+
+    /** Lembar besar berisi UI penuh (filter, progres, pengaturan), bisa di-scroll. */
+    private fun showSheet() {
+        val p = panel ?: return
+        hideAll()
+        mode = 2
+        sheetBody?.let { attachWeb(it) }
         applySize()
         try {
             wm.addView(p, panelLp)
@@ -310,31 +359,80 @@ class OverlayService : Service() {
             shutdown()
             return
         }
+        applyMode()
         applyFps()
     }
 
-    /** Panel dilepas dari jendela (WebView berhenti menggambar), tinggal gelembung. */
+    /** Semua jendela dilepas (WebView berhenti menggambar), tinggal gelembung. */
     private fun collapse() {
-        val p = panel ?: return
-        if (panelShown) {
-            try { wm.removeView(p) } catch (e: Exception) { }
-            panelShown = false
-        }
-        if (keyboardOn) setKeyboard(false)
+        hideAll()
+        mode = 0
         showBubble()
+    }
+
+    private fun applyMode() {
+        val m = if (mode == 2) "sheet" else "mini"
+        web?.evaluateJavascript("window.BOTW_OV&&BOTW_OV.set('$m')", null)
+    }
+
+    private fun buildMini() {
+        val m = FrameLayout(ui)
+        val hold = FrameLayout(ui)
+        miniHold = hold
+        m.addView(hold, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        val bs = dp(CORNER_DP)
+        fun corner(label: String, g: Int): TextView {
+            val t = TextView(ui)
+            t.text = label
+            t.setTextColor(Color.parseColor("#3DD6F5"))
+            t.textSize = 13f
+            t.typeface = Typeface.DEFAULT_BOLD
+            t.gravity = Gravity.CENTER
+            val bg = GradientDrawable()
+            bg.shape = GradientDrawable.OVAL
+            bg.setColor(Color.parseColor("#CC0B1020"))
+            bg.setStroke(dp(1), Color.parseColor("#3DD6F5"))
+            t.background = bg
+            m.addView(t, FrameLayout.LayoutParams(bs, bs, g))
+            return t
+        }
+        val move = corner("\u2725", Gravity.TOP or Gravity.START)
+        val menu = corner("\u2630", Gravity.TOP or Gravity.END)
+        val loc = corner("\u25CE", Gravity.BOTTOM or Gravity.END)
+        tvSize = corner(SIZE_NAMES[sizeIdx], Gravity.BOTTOM or Gravity.START)
+        menu.setOnClickListener { showSheet() }
+        loc.setOnClickListener { web?.evaluateJavascript("window.BOTW_OV&&BOTW_OV.locate()", null) }
+        tvSize?.setOnClickListener { cycleSize() }
+        mini = m
+        miniLp = newLp(dp(200), dp(200), false)
+        miniLp.x = prefs.getInt("mx", -1)
+        miniLp.y = prefs.getInt("my", dp(8))
+        // Geser lewat tombol pojok kiri atas; ketukan tanpa geser = ciutkan jadi gelembung
+        drag(move, m, miniLp) { collapse() }
     }
 
     private fun applySize() {
         if (panel == null) return
         val (sw, sh) = screenSize()
-        val f = SIZE_FRAC[sizeIdx]
-        panelLp.width = minOf(sw, maxOf((sw * f[0]).toInt(), dp(260)))
-        panelLp.height = minOf(sh, maxOf((sh * f[1]).toInt(), dp(180)))
-        if (panelLp.x < 0) panelLp.x = sw - panelLp.width - dp(8)
-        clamp(panelLp, panelLp.width, panelLp.height)
-        val p = panel
-        if (panelShown && p != null) {
-            try { wm.updateViewLayout(p, panelLp) } catch (e: Exception) { }
+        if (mode == 1) {
+            val d = minOf(dp(SIZE_DIA_DP[sizeIdx]), (minOf(sw, sh) * 0.85f).toInt())
+            miniLp.width = d
+            miniLp.height = d
+            if (miniLp.x < 0) miniLp.x = sw - d - dp(8)
+            clamp(miniLp, d, d)
+            val m = mini
+            if (miniShown && m != null) {
+                try { wm.updateViewLayout(m, miniLp) } catch (e: Exception) { }
+            }
+        } else {
+            panelLp.width = (sw * 0.94f).toInt()
+            panelLp.height = (sh * 0.90f).toInt()
+            panelLp.x = (sw - panelLp.width) / 2
+            panelLp.y = (sh - panelLp.height) / 2
+            val p = panel
+            if (panelShown && p != null) {
+                try { wm.updateViewLayout(p, panelLp) } catch (e: Exception) { }
+            }
         }
     }
 
@@ -444,7 +542,7 @@ class OverlayService : Service() {
     private fun savePos() {
         val ed = prefs.edit()
         if (::bubbleLp.isInitialized) ed.putInt("bx", bubbleLp.x).putInt("by", bubbleLp.y)
-        if (::panelLp.isInitialized) ed.putInt("px", panelLp.x).putInt("py", panelLp.y)
+        if (::miniLp.isInitialized) ed.putInt("mx", miniLp.x).putInt("my", miniLp.y)
         ed.apply()
     }
 
@@ -477,11 +575,10 @@ class OverlayService : Service() {
         private const val CHANNEL = "overlay"
         private const val NOTIF_ID = 8766
         private const val BUBBLE_DP = 52
-        private const val APP_URL = "http://127.0.0.1:8766/app/index.html?follow=1"
+        private const val CORNER_DP = 30
+        private val SIZE_DIA_DP = intArrayOf(150, 200, 260)
+        private const val APP_URL = "http://127.0.0.1:8766/app/index.html?follow=1&ov=1"
         private val SIZE_NAMES = arrayOf("S", "M", "L")
-        private val SIZE_FRAC = arrayOf(
-            floatArrayOf(0.38f, 0.45f), floatArrayOf(0.52f, 0.62f), floatArrayOf(0.72f, 0.82f)
-        )
         private val FPS_OPTS = intArrayOf(15, 30, 60)
 
         /**
