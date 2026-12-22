@@ -904,7 +904,7 @@ const UI = (() => {
   }
 
   /* ---------- 版本更新公告弹窗（每版首开自动弹一次，底部可随时回看） ---------- */
-  const APP_VERSION = '0.8.0';
+  const APP_VERSION = '0.8.1';
   const K_SEEN_VER = 'botwmap.seenVer.v1';
   const ANNOUNCEMENTS = [
     {
@@ -1036,6 +1036,18 @@ const UI = (() => {
   ];
   /* Catatan perubahan BOTW Map (APK): versi terbaru di atas. id = Indonesia, en = Inggris. */
   const APP_LOG = [
+    {
+      ver: "v0.8.1",
+      date: "2026-12-22",
+      id: [
+        "Overlay sekarang berupa gelembung, minimap bulat, lalu lembar menu besar (tombol ☰)",
+        "Minimap lebih jelas: ikon penanda dikecilkan, nama wilayah dan label disembunyikan, zoom yang terlalu jauh otomatis didekatkan"
+      ],
+      en: [
+        "The overlay now goes from a bubble to a round minimap, then a large menu sheet (☰ button)",
+        "Clearer minimap: smaller marker icons, region names and labels hidden, and a view that is too far out zooms in automatically"
+      ]
+    },
     {
       ver: "v0.8.0",
       date: "2026-12-20",
