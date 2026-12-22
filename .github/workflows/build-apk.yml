@@ -29,8 +29,16 @@ jobs:
         with:
           gradle-version: 8.7
 
+      - name: Decode keystore
+        run: echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/app.jks"
+
       - name: Build
         working-directory: apk
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/app.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle assembleDebug --no-daemon
 
       - uses: actions/upload-artifact@v4

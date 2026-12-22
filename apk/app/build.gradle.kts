@@ -9,8 +9,25 @@ android {
         applicationId = "com.botwmap"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionName = "1.0"
+    }
+    signingConfigs {
+        create("app") {
+            val p = System.getenv("KEYSTORE_PATH")
+            if (p != null && file(p).length() > 0) {
+                storeFile = file(p)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        getByName("debug") {
+            val p = System.getenv("KEYSTORE_PATH")
+            if (p != null && file(p).length() > 0) signingConfig = signingConfigs.getByName("app")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
