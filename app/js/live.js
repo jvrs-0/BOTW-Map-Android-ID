@@ -1802,10 +1802,13 @@ const LIVE = (() => {
     if (L.tgt) {
       const [tx, ty] = this.m2s([L.tgt.x, L.tgt.y]);
       ctx.save();
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([7, 5]);
-      ctx.strokeStyle = 'rgba(255,183,3,.92)';
-      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(tx, ty); ctx.stroke();
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(tx, ty);
+      ctx.lineWidth = 6;                        // tepi gelap supaya terlihat di peta
+      ctx.strokeStyle = 'rgba(8,12,20,.7)'; ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.setLineDash([9, 7]);
+      ctx.strokeStyle = 'rgba(255,183,3,.98)'; ctx.stroke();
       ctx.setLineDash([]);
       ctx.beginPath(); ctx.arc(tx, ty, 6, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(255,183,3,.28)'; ctx.fill();

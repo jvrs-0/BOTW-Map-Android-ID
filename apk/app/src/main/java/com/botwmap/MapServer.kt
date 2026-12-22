@@ -40,6 +40,8 @@ object MapServer {
     private var lastHeading = Double.NaN
     private var lastGoodAt = 0L
     private var lastReachableAt = 0L
+    // Tujuan navigasi dari peta; dikirim balik lewat /pos supaya garis arah tetap tampil
+    private var target: JSONObject? = null
 
     /** Bind port secara sinkron supaya halaman baru dimuat setelah server siap. */
     @Synchronized
@@ -68,12 +70,16 @@ object MapServer {
 
     private fun handle(s: Socket, prefs: SharedPreferences) {
         s.use {
-            val reader = BufferedReader(InputStreamReader(s.getInputStream()))
+            val reader = BufferedReader(InputStreamReader(s.getInputStream(), Charsets.UTF_8))
             val out = BufferedOutputStream(s.getOutputStream())
             val line = reader.readLine() ?: return
+            var len = 0
             while (true) {
                 val h = reader.readLine()
                 if (h == null || h.isEmpty()) break
+                if (h.startsWith("Content-Length:", ignoreCase = true)) {
+                    len = h.substringAfter(':').trim().toIntOrNull() ?: 0
+                }
             }
             val parts = line.split(" ")
             if (parts.size < 2) return
@@ -83,6 +89,10 @@ object MapServer {
                 method == "OPTIONS" -> send(out, 204, "application/json", "{}".toByteArray())
                 path == "/pos" ->
                     send(out, 200, "application/json", pos(prefs.getString("token", "") ?: "").toByteArray())
+                method == "POST" && path == "/target" -> {
+                    setTarget(readBody(reader, len))
+                    send(out, 200, "application/json", "{\"ok\":true}".toByteArray())
+                }
                 path == "/ui-prefs" || path == "/config" || path == "/target" ->
                     send(out, 200, "application/json", "{\"ok\":true,\"uiPrefsGen\":0}".toByteArray())
                 method != "GET" -> send(out, 200, "application/json", "{\"ok\":true}".toByteArray())
@@ -100,6 +110,37 @@ object MapServer {
                 }
             }
             out.flush()
+        }
+    }
+
+    /** Baca isi POST. [len] dalam byte UTF-8, sedangkan reader membaca per karakter. */
+    private fun readBody(r: BufferedReader, len: Int): String {
+        if (len <= 0 || len > 65536) return ""
+        val sb = StringBuilder()
+        var bytes = 0
+        while (bytes < len) {
+            val c = r.read()
+            if (c < 0) break
+            sb.append(c.toChar())
+            bytes += when {
+                c < 0x80 -> 1
+                c < 0x800 -> 2
+                c in 0xD800..0xDFFF -> 2
+                else -> 3
+            }
+        }
+        return sb.toString()
+    }
+
+    private fun setTarget(body: String) {
+        synchronized(lock) {
+            try {
+                val j = JSONObject(body)
+                target = if (j.optBoolean("clear") || !j.has("x") || !j.has("y")) null else j
+                cacheBody = null
+            } catch (e: Exception) {
+                // isi tidak valid: tujuan lama dipertahankan
+            }
         }
     }
 
@@ -194,6 +235,7 @@ object MapServer {
         o.put("mx", lastX * 2 + 12000).put("my", lastZ * 2 + 10000)
         if (!lastHeading.isNaN()) o.put("rawHeading", lastHeading)
         if (!verified) o.put("stale", true)
+        target?.let { o.put("target", it) }
         return o.toString()
     }
 }

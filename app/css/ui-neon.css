@@ -552,3 +552,34 @@ body.clean-mode #compass, body.clean-mode #progPill { display: none !important; 
 #btnRotate[hidden] { display: none !important; }
 .bottom-bar #btnRotate { padding-left: 9px; padding-right: 9px; }
 .bottom-bar #btnRotate .ico { font-size: 14px; line-height: 1; }
+
+/* ---------- v0.8.3: landscape, portrait, hal kecil ---------- */
+/* Layar pendek dan laci portrait: seluruh sidebar menggulir sebagai satu, tanpa gulir di dalam gulir */
+@media (max-width: 760px), (min-width: 761px) and (max-height: 560px) {
+  #sidebar { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
+  #sidebar > * { flex-shrink: 0; }
+  #sidebar .layer-list { flex: 0 0 auto; min-height: 0; max-height: none; overflow: visible; }
+  #sidebar .side-foot { font-size: 11px; line-height: 1.35; padding-top: 6px; padding-bottom: 6px; }
+  #sidebar .side-foot p { margin: 2px 0; }
+}
+@media (max-width: 760px) {
+  #sidebar .side-head { padding-top: 6px; padding-bottom: 8px; }
+}
+@media (min-width: 761px) and (max-height: 560px) {
+  #app { background: var(--panel); }
+  #liveStatus, body.sidebar-collapsed #liveStatus { top: calc(52px + var(--safe-t)); bottom: auto; font-size: 11px; }
+  .bottom-bar, body.sidebar-collapsed .bottom-bar { bottom: 6px; }
+}
+#searchInput::placeholder, #matSearchInput::placeholder { font-size: 12px; }
+/* Tombol penanda selesai tidak lagi bernama sama dengan Pengaturan utama */
+#btnHideMark { font-size: 0 !important; }
+#btnHideMark::after { content: "Tanda selesai"; font-size: 12px; }
+html[lang^="en"] #btnHideMark::after { content: "Done marks"; }
+/* Ikon bar bawah: garis, menggantikan emoji */
+.bottom-bar #btnVoice .ico, .bottom-bar #btnSettings .ico, .bottom-bar #btnRotate .ico {
+  display: inline-block; width: 16px; height: 16px; font-size: 0 !important; background: currentColor;
+  -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat;
+}
+#btnVoice .ico { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9v6h4l5 4V5L8 9z'/%3E%3Cpath d='M17 9a4 4 0 010 6'/%3E%3C/svg%3E"); }
+#btnSettings .ico { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h10M18 7h2M4 17h2M10 17h10'/%3E%3Ccircle cx='16' cy='7' r='2'/%3E%3Ccircle cx='8' cy='17' r='2'/%3E%3C/svg%3E"); }
+#btnRotate .ico { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 00-14-4L4 9M4 4v5h5M4 13a8 8 0 0014 4l2-2M20 20v-5h-5'/%3E%3C/svg%3E"); }

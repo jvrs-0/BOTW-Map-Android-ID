@@ -65,6 +65,12 @@ class OverlayService : Service() {
     private var fpsIdx = 1
     private var keyboardOn = false
     private var tvSize: TextView? = null
+    // Kunci sentuhan + opasitas minimap
+    private var locked = false
+    private var alphaIdx = 0
+    private var unlockView: TextView? = null
+    private lateinit var unlockLp: WindowManager.LayoutParams
+    private val corners = ArrayList<View>()
     private var tvFps: TextView? = null
     private var tvKb: TextView? = null
     internal var fileCb: ValueCallback<Array<Uri>>? = null
@@ -80,6 +86,7 @@ class OverlayService : Service() {
         ui = ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault)
         sizeIdx = prefs.getInt("size", 1).coerceIn(0, SIZE_NAMES.size - 1)
         fpsIdx = prefs.getInt("fps", 1).coerceIn(0, FPS_OPTS.size - 1)
+        alphaIdx = prefs.getInt("alpha", 0).coerceIn(0, ALPHAS.size - 1)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -168,6 +175,10 @@ class OverlayService : Service() {
     }
 
     private fun cleanup() {
+        unlockView?.let { try { wm.removeView(it) } catch (e: Exception) { } }
+        unlockView = null
+        locked = false
+        corners.clear()
         bubble?.let { if (bubbleShown) try { wm.removeView(it) } catch (e: Exception) { } }
         panel?.let { if (panelShown) try { wm.removeView(it) } catch (e: Exception) { } }
         mini?.let { if (miniShown) try { wm.removeView(it) } catch (e: Exception) { } }
@@ -320,6 +331,7 @@ class OverlayService : Service() {
 
     private fun hideAll() {
         if (keyboardOn) setKeyboard(false)
+        if (locked) setLocked(false)
         hideBubble()
         panel?.let { if (panelShown) try { wm.removeView(it) } catch (e: Exception) { }; panelShown = false }
         mini?.let { if (miniShown) try { wm.removeView(it) } catch (e: Exception) { }; miniShown = false }
@@ -394,12 +406,17 @@ class OverlayService : Service() {
             bg.setStroke(dp(1), Color.parseColor("#3DD6F5"))
             t.background = bg
             m.addView(t, FrameLayout.LayoutParams(bs, bs, g))
+            corners.add(t)
             return t
         }
         val move = corner("\u2725", Gravity.TOP or Gravity.START)
         val menu = corner("\u2630", Gravity.TOP or Gravity.END)
         val loc = corner("\u25CE", Gravity.BOTTOM or Gravity.END)
         tvSize = corner(SIZE_NAMES[sizeIdx], Gravity.BOTTOM or Gravity.START)
+        val lock = corner("\uD83D\uDD12", Gravity.CENTER_VERTICAL or Gravity.START)
+        val dim = corner("\u25D0", Gravity.CENTER_VERTICAL or Gravity.END)
+        lock.setOnClickListener { setLocked(true) }
+        dim.setOnClickListener { cycleAlpha() }
         menu.setOnClickListener { showSheet() }
         loc.setOnClickListener { web?.evaluateJavascript("window.BOTW_OV&&BOTW_OV.locate()", null) }
         tvSize?.setOnClickListener { cycleSize() }
@@ -407,6 +424,7 @@ class OverlayService : Service() {
         miniLp = newLp(dp(200), dp(200), false)
         miniLp.x = prefs.getInt("mx", -1)
         miniLp.y = prefs.getInt("my", dp(8))
+        miniLp.alpha = ALPHAS[alphaIdx]
         // Geser lewat tombol pojok kiri atas; ketukan tanpa geser = ciutkan jadi gelembung
         drag(move, m, miniLp) { collapse() }
     }
@@ -424,6 +442,7 @@ class OverlayService : Service() {
             if (miniShown && m != null) {
                 try { wm.updateViewLayout(m, miniLp) } catch (e: Exception) { }
             }
+            placeUnlock()
         } else {
             panelLp.width = (sw * 0.94f).toInt()
             panelLp.height = (sh * 0.90f).toInt()
@@ -434,6 +453,60 @@ class OverlayService : Service() {
                 try { wm.updateViewLayout(p, panelLp) } catch (e: Exception) { }
             }
         }
+    }
+
+    private fun cycleAlpha() {
+        alphaIdx = (alphaIdx + 1) % ALPHAS.size
+        prefs.edit().putInt("alpha", alphaIdx).apply()
+        miniLp.alpha = ALPHAS[alphaIdx]
+        val m = mini ?: return
+        if (miniShown) try { wm.updateViewLayout(m, miniLp) } catch (e: Exception) { }
+    }
+
+    /**
+     * Terkunci: sentuhan tembus ke game, hanya tombol buka kunci (jendela terpisah) yang bisa diketuk.
+     * Android 12+ hanya meneruskan sentuhan bila opasitas jendela paling tinggi 0.8.
+     */
+    private fun setLocked(on: Boolean) {
+        val m = mini ?: return
+        locked = on
+        val nt = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        miniLp.flags = if (on) miniLp.flags or nt else miniLp.flags and nt.inv()
+        miniLp.alpha = if (on) minOf(ALPHAS[alphaIdx], 0.8f) else ALPHAS[alphaIdx]
+        for (c in corners) c.visibility = if (on) View.GONE else View.VISIBLE
+        if (miniShown) try { wm.updateViewLayout(m, miniLp) } catch (e: Exception) { }
+        unlockView?.let { try { wm.removeView(it) } catch (e: Exception) { } }
+        unlockView = null
+        if (!on) return
+
+        val t = TextView(ui)
+        t.text = "\uD83D\uDD13"
+        t.textSize = 13f
+        t.gravity = Gravity.CENTER
+        val bg = GradientDrawable()
+        bg.shape = GradientDrawable.OVAL
+        bg.setColor(Color.parseColor("#CC0B1020"))
+        bg.setStroke(dp(1), Color.parseColor("#F2C94C"))
+        t.background = bg
+        t.setOnClickListener { setLocked(false) }
+        unlockLp = newLp(dp(CORNER_DP), dp(CORNER_DP), false)
+        unlockView = t
+        placeUnlock()
+        try {
+            wm.addView(t, unlockLp)
+        } catch (e: Exception) {
+            unlockView = null
+            setLocked(false)
+        }
+    }
+
+    /** Tombol buka kunci di tengah bawah minimap. */
+    private fun placeUnlock() {
+        val t = unlockView ?: return
+        val s = dp(CORNER_DP)
+        unlockLp.x = miniLp.x + (miniLp.width - s) / 2
+        unlockLp.y = miniLp.y + miniLp.height - s
+        if (t.isAttachedToWindow) try { wm.updateViewLayout(t, unlockLp) } catch (e: Exception) { }
     }
 
     private fun cycleSize() {
@@ -580,6 +653,7 @@ class OverlayService : Service() {
         private const val APP_URL = "http://127.0.0.1:8766/app/index.html?follow=1&ov=1"
         private val SIZE_NAMES = arrayOf("S", "M", "L")
         private val FPS_OPTS = intArrayOf(15, 30, 60)
+        private val ALPHAS = floatArrayOf(1f, 0.8f, 0.6f, 0.4f)
 
         /**
          * Pembatas frame gambar: requestAnimationFrame dijadwal ulang agar callback jalan paling sering

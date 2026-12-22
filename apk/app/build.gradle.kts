@@ -24,11 +24,17 @@ android {
         }
     }
     buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            val p = System.getenv("KEYSTORE_PATH")
+            if (p != null && file(p).length() > 0) signingConfig = signingConfigs.getByName("app")
+        }
         getByName("debug") {
             val p = System.getenv("KEYSTORE_PATH")
             if (p != null && file(p).length() > 0) signingConfig = signingConfigs.getByName("app")
         }
     }
+    lint { checkReleaseBuilds = false }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

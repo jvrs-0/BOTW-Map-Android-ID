@@ -1364,6 +1364,10 @@ class BotwMap {
       return;
     }
     if (done) ctx.globalAlpha = .65;
+    /* Zoom jauh: penanda dikecilkan supaya peta tidak tertutup (penuh lagi mulai 3x tampilan utuh) */
+    const ratio = this.view.scale / (this._regionScale || this.view.scale);
+    const far = Math.min(1, Math.max(0.6, 0.6 + 0.2 * (ratio - 1)));
+    if (far < 1) { ctx.translate(x, y); ctx.scale(far, far); ctx.translate(-x, -y); }
     if (img && img.complete && img.naturalWidth > 0) {
       let iw = cfg.isz ? cfg.isz[0] : size;
       let ih = cfg.isz ? cfg.isz[1] : size;

@@ -904,7 +904,7 @@ const UI = (() => {
   }
 
   /* ---------- 版本更新公告弹窗（每版首开自动弹一次，底部可随时回看） ---------- */
-  const APP_VERSION = '0.8.1';
+  const APP_VERSION = '0.8.3';
   const K_SEEN_VER = 'botwmap.seenVer.v1';
   const ANNOUNCEMENTS = [
     {
@@ -1036,6 +1036,30 @@ const UI = (() => {
   ];
   /* Catatan perubahan BOTW Map (APK): versi terbaru di atas. id = Indonesia, en = Inggris. */
   const APP_LOG = [
+    {
+      ver: "v0.8.3",
+      date: "2026-12-22",
+      id: [
+        "Minimap: tombol kunci sentuhan (sentuhan diteruskan ke game) dan tombol opasitas",
+        "Landscape dan portrait: sidebar menggulir sebagai satu, status tidak lagi menutupi bagian bawah peta",
+        "Ikon bar bawah baru, tombol penanda bernama Tanda selesai, penanda mengecil saat zoom jauh"
+      ],
+      en: [
+        "Minimap: touch lock button (touches pass through to the game) and opacity button",
+        "Landscape and portrait: the sidebar scrolls as one, and the status no longer covers the bottom of the map",
+        "New bottom bar icons, the marker button is now Done marks, and markers shrink when zoomed far out"
+      ]
+    },
+    {
+      ver: "v0.8.2",
+      date: "2026-12-22",
+      id: [
+        "Garis arah navigasi tidak lagi hilang setelah beberapa detik, dan sekarang lebih tebal"
+      ],
+      en: [
+        "The navigation direction line no longer disappears after a few seconds, and is now thicker"
+      ]
+    },
     {
       ver: "v0.8.1",
       date: "2026-12-22",
