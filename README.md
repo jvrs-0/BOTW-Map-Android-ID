@@ -1,103 +1,141 @@
 **Bahasa Indonesia** | [English](README_EN.md)
 
-# Breath of the Wild · Peta Interaktif
+# BOTW Map · Android
 
-Peta interaktif multi-layer *The Legend of Zelda: Breath of the Wild* · pelacak progres koleksi · navigasi posisi karakter secara real-time
+Peta interaktif *The Legend of Zelda: Breath of the Wild* dalam bentuk APK, yang menampilkan posisi Link secara langsung dari **BOTW Recomp Android** di HP yang sama.
 
-[![Versi terbaru](https://img.shields.io/github/v/release/yalincc/BOTWmap?style=flat-square)](https://github.com/yalincc/BOTWmap/releases)　[![Versi online (asli)](https://img.shields.io/badge/Versi_online_asli-botw.yalin.site-9a7b4f?style=flat-square)](https://botw.yalin.site/)
+Versi **0.8.3** · data peta 1.9.0 · berbasis [yalincc/BOTWmap](https://github.com/yalincc/BOTWmap) (MIT)
 
-![Tampilan peta](https://botw.yalin.site/media/readme-hero-v2.jpg)
+## Fitur
 
-> Ini adalah fork berbahasa Indonesia dari [yalincc/BOTWmap](https://github.com/yalincc/BOTWmap). Proyek asli dibuat oleh **yalincc** dan berlisensi MIT. Lisensi dan hak ciptanya dipertahankan di file `LICENSE`.
+- Posisi dan arah Link secara langsung, tanpa root dan tanpa Termux
+- Bahasa Indonesia dan Inggris
+- Split-screen dengan lebar panel yang bisa ditarik, layar penuh, tombol putar layar
+- Overlay mengambang di atas game (uji coba)
+- Layer penanda, pencarian, pelacak material, quest, dan perlengkapan
+- Pelacak progres, termasuk dari file `game_data.sav`
+- Tile peta disimpan di dalam APK
 
-## Apa ini?
+## Kebutuhan
 
-Peta interaktif lengkap: semua titik penanda memakai nama resmi, bisa menampilkan banyak layer sekaligus, punya pelacak progres koleksi, dan mendukung penanda kustom. Secara opsional, **xnavi** bisa menampilkan posisi karakter di peta secara real-time saat kamu bermain. Berupa halaman statis murni: buka langsung dan pakai, tanpa server dan tanpa instalasi.
+- Android 7.0 (API 24) atau lebih baru
+- BOTW Recomp Android dengan fitur berbagi posisi
 
-## Yang ditambahkan di fork ini
+| Versi game | Yang tampil di peta |
+| --- | --- |
+| 1.0.0 | Posisi dan arah Link |
+| 1.9.0 | Posisi dan arah Link, **hanya** dengan [Recomp yang sudah dipatch](#patch-recomp-untuk-game-190) |
 
-- **Bahasa Indonesia** sebagai pilihan ketiga di *Pengaturan → Bahasa* (selain 简体中文 dan English).
-- Seluruh menu, tombol, kartu, dan panduan diterjemahkan, termasuk ±150 deskripsi dan catatan quest.
-- **Nama tempat, item, musuh, dan istilah game tetap bahasa Inggris** (Shrine, Korok, Divine Beast, Magnesis, dll.), karena BOTW tidak punya lokalisasi Indonesia resmi dan nama Inggris cocok dengan wiki dan panduan.
-- Nama wilayah di hasil pencarian ikut diterjemahkan (sebelumnya masih huruf China di mode Inggris).
-- Pesan awal dan status "Offline" tidak lagi hardcode bahasa China.
+Di 1.9.0, pin buatan pemain dan titik quest dari game belum tersedia.
+
+## Patch Recomp untuk game 1.9.0
+
+Game 1.0.0 tidak perlu langkah ini. Untuk 1.9.0, Recomp harus dibuild ulang dengan [`watch_map_190.patch`](watch_map_190.patch). Patch ini hanya mengubah `runtime/watch_map.c`, dan bisa diterapkan bersih pada Recomp **0.9.2**.
+
+1. Fork [mamcjr/BOTWRecompAndroid](https://github.com/mamcjr/BOTWRecompAndroid) (MIT).
+2. Taruh `watch_map_190.patch` di root fork, lalu tambahkan workflow di bawah sebagai `.github/workflows/build.yml`.
+3. **Actions → Build Recomp → Run workflow**, lalu unduh artifact `apk`.
+4. **Ekspor save dulu** (Settings → Saves), uninstall Recomp lama, lalu pasang hasil build.
+
+<details>
+<summary>Workflow build Recomp</summary>
+
+```yaml
+name: Build Recomp
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - name: Patch posisi 1.9.0
+        run: git apply watch_map_190.patch
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Install NDK and CMake
+        run: |
+          SM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SM" --licenses > /dev/null || true
+          "$SM" "ndk;30.0.16248370" "cmake;3.30.4" "platforms;android-36" "build-tools;36.0.0"
+      - name: Build dependencies
+        run: |
+          export ANDROID_NDK="$ANDROID_HOME/ndk/30.0.16248370"
+          bash android/deps/build_deps.sh
+      - name: Build APK
+        working-directory: android/botwrecompandroid
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleStandardDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: android/botwrecompandroid/app/build/outputs/apk/**/*.apk
+```
+
+</details>
+
+Ganti `assembleStandardDebug` dengan `assembleAntutuDebug` kalau ingin varian `antutu`.
 
 ## Cara pakai
 
-| Cara | Langkah | Bahasa Indonesia |
-| --- | --- | --- |
-| **Lokal (fork ini)** | Unduh repo ini, lalu buka `app/index.html` di browser. Ubin peta, ikon, dan data semuanya lokal, jadi bisa dipakai offline | Ada |
-| Versi online asli | Buka [https://botw.yalin.site/](https://botw.yalin.site/) | Tidak ada (build milik pembuat asli) |
+1. Di HP, tekan lama ikon Recomp, pilih **Mapa no relógio**, centang berbagi posisi, **Salvar**, lalu salin kodenya (32 karakter).
+2. Buka game dan masuk ke dunia permainan.
+3. Buka **BOTW Map** (split-screen), tempel kode saat diminta.
+4. Recomp harus tetap di layar depan. Kalau di belakang, posisi tidak terkirim.
 
-Untuk memakai bahasa Indonesia, buka versi lokal lalu pilih **Bahasa Indonesia** di *Pengaturan → Bahasa*. Pilihan bahasa, progres, layer yang dipilih, dan penanda kustom tersimpan otomatis di browser dan tidak hilang saat halaman ditutup.
+**Jangan bagikan kode koneksimu** (termasuk lewat screenshot atau issue).
 
-## Navigasi karakter real-time (opsional)
+### Overlay mengambang
 
-Ingin melihat posisimu di peta saat bermain? Pakai bersama **xnavi** (satu program untuk empat platform: mendukung Cemu / Ryujinx / Eden / Savage Wind versi PC):
+Buka **Pengaturan → Overlay mengambang → Nyalakan**, izinkan "Tampil di atas aplikasi lain", lalu pindah ke game.
 
-| Mengikuti posisi real-time (mode normal) | Ringkasan progres semua elemen (pengaturan lanjutan) |
+| Tombol di minimap | Fungsi |
 | --- | --- |
-| ![xnavi mode normal](https://botw.yalin.site/media/xnavi-v4-screen1.png) | ![xnavi progres lanjutan](https://botw.yalin.site/media/xnavi-v4-screen2.png) |
+| ✥ | Geser; ketuk untuk menciutkan jadi ikon |
+| ☰ | Buka menu lengkap |
+| ◎ | Ikuti posisi Link |
+| S / M / L | Ukuran minimap |
+| 🔒 | Kunci sentuhan (sentuhan diteruskan ke game) |
+| ◐ | Opasitas |
 
-1. Jalankan emulator atau game versi PC dan masuk ke save.
-2. Jalankan `xnavi.exe`, lalu klik tombol mulai pelacakan lokasi.
-3. Klik "Buka peta" atau "Jendela kecil" di kanan bawah. Posisi akan diikuti real-time di browser atau di mini-map melayang bawaan game.
-4. Mirroring ke HP/tablet (opsional): unduh paket `xnavi-vX.Y.Z-BOTWmap-package.zip` (sudah berisi peta offline lengkap), lalu scan kode QR di GUI. Detailnya ada di README di dalam paket.
+## Kalau ada masalah
 
-- Empat platform dikenali otomatis, tanpa perlu memilih manual. xnavi hanya membaca memori, tidak menyuntik atau mengubah game.
-- Sinkron dengan save: setelah game menyimpan, progres di peta diperbarui otomatis dalam ≤2 detik. Pembaruan inkremental untuk navigasi dan peta offline bisa dilakukan sekali klik dari dalam aplikasi.
-- Tingkat lanjut untuk Eden (opsional): pasang [beacon mod](https://github.com/ZoruaFox/Xnavi-Beacon) agar koordinat dilaporkan langsung lewat plugin dalam game, sehingga posisi di Shrine, teleportasi, dan situasi serupa lebih stabil (kode sumber, dokumentasi, dan unduhan ada di repositori yang sama).
-- Unduhan dan petunjuk pemakaian ada di [Releases repo asli](https://github.com/yalincc/BOTWmap/releases) (prefiks `xnavi-vX.Y.Z`).
-
-## Fitur utama
-
-| Fitur | Keterangan |
+| Gejala | Coba |
 | --- | --- |
-| Multi-layer | Ganti bahasa, layer penanda bebas dikombinasikan, pilih semua / kosongkan sekali klik. Warna bertingkat: normal (kuning) → DLC (oranye) → Master Mode (merah). Shrine DLC punya saklar sendiri |
-| Ubin HD | 7 level ubin dimuat sesuai kebutuhan, tetap tajam sampai piksel 1:1, geser dan zoom lancar |
-| Navigasi suara | Paket suara HD offline untuk panduan real-time, dengan pengumuman beda ketinggian 3D dan navigasi estafet dua tahap untuk 97 Korok bunga/tunggul |
-| Mini-map melayang | Bersama xnavi, mendukung mini-map bawaan game yang selalu di atas (persegi/bulat, hotkey tembus klik, semua kategori tersinkron) |
-| Detail titik | Klik penanda mana pun untuk melihat nama / kategori / wilayah / menara / koordinat game / petunjuk lokasi |
-| Pencarian | Cari berdasarkan wilayah atau nama menara. Tekan Enter untuk langsung ke titik dan memperbesarnya di tengah layar |
-| Pelacak koleksi | Tandai selesai dan persentase otomatis dihitung (Shrine / Tower / Divine Beast / Korok / Memory / peti / quest). Bisa unggah save untuk sinkronisasi otomatis |
-| Pelacak material | 74 jenis material / 13.524 titik pengumpulan, dengan tab sendiri dan pencarian khusus |
-| Kamp farming | 555 kamp kemunculan Blood Moon dengan drop senjata, menjawab pertanyaan "ke mana untuk dapat senjata apa" |
-| Pelacak quest | 152 quest resmi dalam empat kategori (utama / sampingan / tantangan Shrine / DLC). Status selesai dari sinkron save dan tanda manual |
-| Katalog perlengkapan | 90 senjata + 31 armor, lengkap dengan sumber dan lokasi perolehan, bisa dilokalisasi satu per satu |
-| Save editor | Ubah save di browser: rupee / heart / stamina / Korok, durabilitas dan atribut segel perlengkapan, jumlah material dan masakan. Ada juga konversi save Switch ↔ Wii U (masih tahap uji). Sepenuhnya offline, tidak mengunggah dan tidak menulis ke disk |
-| Alat bantu | Pengukur jarak / penanda kustom / tautan berbagi / pembacaan koordinat / lintasan terbang naga |
+| Peta tetap "Offline" | Pastikan berbagi posisi aktif, Recomp di depan, dan kodenya benar |
+| Kode salah | Hapus data aplikasi BOTW Map, lalu isi ulang (progres tersimpan ikut terhapus) |
+| "Port 8766 sedang dipakai" | Tutup aplikasi lain yang memakai port itu (misalnya server di Termux) |
+| Overlay mati sendiri | Kecualikan BOTW Map dari penghemat baterai |
 
-## Isi data
+## Build sendiri
 
-3000+ titik dalam 28 kategori: Shrine 137 (termasuk 16 Shrine DLC), Sheikah Tower 15, Divine Beast 4, Korok Seed 900, peti 1312 (biasa 1167 / DLC 27 / Master Mode 118), musuh 3000+ (termasuk tingkatan Master Mode), quest 152 (termasuk DLC), perlengkapan 121, material 74 jenis dengan 13.524 titik, kamp 555, dan 3 lintasan terbang naga.
+APK dibuild lewat GitHub Actions (`.github/workflows/build-apk.yml`).
 
-## Struktur terjemahan
+1. Fork repo ini.
+2. Buat keystore sendiri, lalu isi Secrets: `KEYSTORE_B64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+3. **Actions → Build APK → Run workflow**.
+4. Unduh artifact `apk`, ekstrak, pasang.
 
-| File | Isi |
+Kalau APK menolak menimpa versi lama (kunci berbeda), uninstall dulu. Data aplikasi akan terhapus.
+
+## Cara kerja
+
+```
+Recomp (127.0.0.1:18880) → server di APK (127.0.0.1:8766) → peta di WebView
+```
+
+Server hanya mendengarkan di HP itu sendiri. Koordinat peta: `mx = x*2 + 12000`, `my = z*2 + 10000`.
+
+| Folder | Isi |
 | --- | --- |
-| `app/data/i18n/id.js` | Kamus UI (menu, tombol, kartu, panduan) |
-| `app/data/i18n/quests_id.js` | Deskripsi dan catatan quest |
-| `app/data/i18n/inline_id.js` | Teks Inggris yang tertanam di kode (dibungkus `__L()`) |
-| `app/js/i18n.js` | Mesin bahasa; fallback `id → en → zh` |
+| `app/` | Peta web (HTML, JS, CSS, data, tile) |
+| `apk/` | Proyek Android (Kotlin) |
+| `scripts/` | Alat untuk mengemas tile |
 
-Untuk menambah atau memperbaiki terjemahan, edit file di atas. Teks yang tidak ada di `inline_id.js` otomatis tampil dalam bahasa Inggris.
+## Kredit dan lisensi
 
-## Keterbatasan
+Peta asli, data, dan kode dasar: © 2026 **yalincc**. Port Android dan terjemahan Indonesia: **jvrs-0**. Kode berlisensi MIT, lihat [LICENSE](LICENSE).
 
-- Informasi ujian sebagian Shrine hilang (Shrine tipe blessing, dll.).
-- Wilayah ditentukan perkiraan dari titik pusat wilayah resmi, jadi beberapa titik di perbatasan bisa meleset.
-- Sedikit item langka tetap berbahasa Inggris (misalnya varian khusus Master Mode).
-- Audio Voice Memories diambil dari server proyek asli (`botw.yalin.site`), jadi butuh internet.
-- Beberapa teks status xnavi (mis. "Locating…") masih berbahasa China seperti di proyek asli.
-
-## Versi
-
-Versi web **v1.9.0**. Versi program navigasi xnavi independen (terbaru: `xnavi-v4.1.0`, lihat [Releases](https://github.com/yalincc/BOTWmap/releases)). Rincian pembaruan ada di [CHANGELOG.md](CHANGELOG.md).
-
-## Kredit
-
-Peta, data, kode, dan xnavi: © 2026 **yalincc** (MIT). Terjemahan Indonesia: fork ini.
-
-## Disclaimer
-
-Data peta dan aset berasal dari game itu sendiri (romfs) dan sumber komunitas yang terbuka untuk umum. Hak cipta konten game dimiliki Nintendo. Proyek ini untuk tujuan belajar dan berbagi, tidak resmi, dan tidak berafiliasi dengan Nintendo. Bagian kode dirilis dengan lisensi MIT, lihat [LICENSE](LICENSE).
+Proyek penggemar, tidak resmi, dan tidak berafiliasi dengan Nintendo. Hak cipta konten dan aset game milik Nintendo, dan tidak tercakup lisensi MIT proyek ini.
