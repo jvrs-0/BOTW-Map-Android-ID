@@ -20,7 +20,7 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
 })();
 </script>
 <link rel="stylesheet" href="css/style.css?v=94&b=20261209">
-<link rel="stylesheet" href="css/ui-neon.css?v=12">
+<link rel="stylesheet" href="css/ui-neon.css?v=13">
 <link rel="stylesheet" href="css/overlay.css?v=1">
 <style>
 /* P4c：营地行图标用图钉 PNG（camp_pin）；卡片内武器清单可点（链装备卡） */
@@ -110,7 +110,7 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
     </div>
 
     <footer class="side-foot">
-      <p class="foot-version"><span>BOTW Map 0.8.3 · data peta 1.9.0 · © 2026 yalincc</span><button type="button" id="btnChangelog" class="foot-cl-btn" title="查看版本更新公告" data-i18n="foot.changelog" data-i18n-title="foot.changelog.title">📢 更新公告</button></p>
+      <p class="foot-version"><span>BOTW Map 0.8.4 · data peta 1.9.0 · © 2026 yalincc</span><button type="button" id="btnChangelog" class="foot-cl-btn" title="查看版本更新公告" data-i18n="foot.changelog" data-i18n-title="foot.changelog.title">📢 更新公告</button></p>
       <p>Terjemahan Indonesia oleh jvrs-0 · berbasis <a href="https://github.com/yalincc/BOTWmap" target="_blank" rel="noopener">yalincc/BOTWmap</a> (MIT)</p>
     </footer>
   </aside>
@@ -328,7 +328,7 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
 
       <!-- 6. Overlay mengambang (hanya tampil di APK: butuh window.BotwNative.overlayToggle) -->
       <div class="st-group st-inline" id="stOverlayGroup" style="display:none">
-        <div class="st-label" id="stOverlayLbl">Overlay mengambang (uji coba)</div>
+        <div class="st-label" id="stOverlayLbl">Overlay mengambang</div>
         <div class="st-options">
           <button type="button" class="st-opt" id="stOverlayBtn">Nyalakan</button>
         </div>
@@ -338,10 +338,10 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
         var N=window.BotwNative; if(!g||!b||!l||!N||!N.overlayToggle) return;
         var on=false; try{ on=!!N.overlayRunning(); }catch(e){}
         var T={
-          id:{lbl:'Overlay mengambang (uji coba)',on:'Matikan',off:'Nyalakan',
+          id:{lbl:'Overlay mengambang',on:'Matikan',off:'Nyalakan',
               perm:'Izinkan \u201CTampil di atas aplikasi lain\u201D untuk BOTW Map, lalu kembali dan ketuk tombol ini lagi.',
               started:'Overlay aktif. Pindah ke game, lalu ketuk ikon peta untuk membuka.',stopped:'Overlay dimatikan.'},
-          en:{lbl:'Floating overlay (beta)',on:'Turn off',off:'Turn on',
+          en:{lbl:'Floating overlay',on:'Turn off',off:'Turn on',
               perm:'Allow \u201CDisplay over other apps\u201D for BOTW Map, then come back and tap this button again.',
               started:'Overlay is on. Switch to the game, then tap the map icon to open it.',stopped:'Overlay turned off.'}
         };
@@ -473,13 +473,14 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
 <script src="js/map.js?v=74&b=20261222"></script>
 <script src="js/card-layout.js?v=12&b=20261209"></script>
 <script src="js/spot-mark.js?v=1&b=1641016"></script>
-<script src="js/ui.js?v=129&b=20261222"></script>
+<script src="js/ui.js?v=130&b=20261222"></script>
 <script src="js/main.js?v=13&b=20261203"></script>
 <script src="js/korok_paths.js?v=1&b=20261122"></script>
 <script src="data/marker_heights.js?v=1&b=20261122"></script>
 <script src="voice/voice-nav.js?v=7&b=20261209"></script>
 <script src="js/live.js?v=58&b=20261222"></script>
 <script src="js/overlay.js?v=2"></script>
+<script src="js/ui-extra.js?v=1"></script>
 <script src="data/quest_save.js?v=2&b=1641016"></script>
 <!-- P4b：武器收集查找表（IsGet_Weapon 190 条，save_upload.js 反查；其余大表按需加载） -->
 <script src="data/weapon_collect_save.js?v=2&b=1641016"></script>
