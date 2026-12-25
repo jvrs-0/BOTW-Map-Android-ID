@@ -583,3 +583,55 @@ html[lang^="en"] #btnHideMark::after { content: "Done marks"; }
 #btnVoice .ico { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9v6h4l5 4V5L8 9z'/%3E%3Cpath d='M17 9a4 4 0 010 6'/%3E%3C/svg%3E"); }
 #btnSettings .ico { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h10M18 7h2M4 17h2M10 17h10'/%3E%3Ccircle cx='16' cy='7' r='2'/%3E%3Ccircle cx='8' cy='17' r='2'/%3E%3C/svg%3E"); }
 #btnRotate .ico { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 00-14-4L4 9M4 4v5h5M4 13a8 8 0 0014 4l2-2M20 20v-5h-5'/%3E%3C/svg%3E"); }
+
+
+/* =====================================================================
+   v13 (0.8.4): kompas dihapus, tab Pengaturan, kartu overlay yang ringkas
+   ===================================================================== */
+#compass { display: none !important; }
+
+/* Pengaturan: tab dan kaki dialog */
+.st-tabs { display: flex; gap: 4px; margin: 2px 0 10px; border-bottom: 1px solid var(--border); }
+.st-tab {
+  flex: 1 1 0; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  color: var(--fd-text-3); font-weight: 600; font-size: 13px; line-height: 1.2; font-family: inherit; padding: 8px 4px; cursor: pointer;
+}
+.st-tab.on { color: var(--accent); border-bottom-color: var(--accent); }
+#settingsBox .st-foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border);
+}
+#settingsBox .st-foot .mini {
+  flex: 0 1 auto; background: none !important; border: 0 !important; box-shadow: none !important;
+  color: var(--fd-text-3) !important; text-decoration: underline; font-size: 12px; padding: 4px 2px !important; width: auto;
+}
+#settingsBox .st-foot #stReset.armed { color: #ff8a8a !important; font-weight: 700; text-decoration: none; }
+
+/* Kartu di overlay: ringkas, ukuran dari --cf-w/--cf-h (diatur ui-extra.js) */
+.cf-rs { display: none; }
+body.ov-sheet :is(#infoCard, #questCard, #equipCard, #chestCard, #campCard) {
+  width: var(--cf-w, min(236px, 72vw)) !important; max-width: none !important;
+  height: var(--cf-h, auto) !important; max-height: var(--cf-h, 58vh) !important;
+  padding: 6px 8px 14px !important; font-size: 11px !important; line-height: 1.35 !important;
+  border-radius: 10px !important;
+}
+body.ov-sheet :is(#infoCard, #questCard, #equipCard, #chestCard, #campCard) .cf-rs {
+  display: block; position: sticky; bottom: 0; margin: -18px 2px 0 auto; width: 18px; height: 18px; flex: none;
+  z-index: 5; touch-action: none; cursor: nwse-resize; opacity: .9;
+  background: linear-gradient(135deg, transparent 50%, var(--accent) 50%, var(--accent) 58%, transparent 58%,
+    transparent 68%, var(--accent) 68%, var(--accent) 76%, transparent 76%);
+}
+body.ov-sheet #infoCard .tk-name, body.ov-sheet #infoCard .fd-card-name { font-size: 13px !important; line-height: 1.25 !important; }
+body.ov-sheet #infoCard .card-img { max-height: 72px !important; object-fit: contain; }
+body.ov-sheet #infoCard .fd-row, body.ov-sheet #infoCard .row { padding-top: 1px !important; padding-bottom: 1px !important; }
+body.ov-sheet :is(#infoCard, #questCard, #equipCard, #chestCard, #campCard) :is(.card-actions, .fd-actions, .tk-actions) { gap: 4px !important; padding-top: 4px !important; }
+body.ov-sheet :is(#infoCard, #questCard, #equipCard, #chestCard, #campCard) :is(.card-actions, .fd-actions, .tk-actions) button {
+  min-height: 0 !important; height: auto !important; padding: 4px 8px !important; font-size: 11px !important; border-radius: 7px !important;
+}
+body.ov-sheet :is(#infoCard, #questCard, #equipCard, #chestCard, #campCard) :is(.tk-close, .card-close) {
+  width: 22px !important; height: 22px !important; font-size: 15px !important;
+}
+body.ov-sheet :is(.mob-expand-btn, .tk-copy) { display: none !important; }
+body.ov-sheet #overlapPicker { min-width: 150px !important; max-width: min(210px, calc(100vw - 24px)) !important; max-height: 46vh; overflow-y: auto; font-size: 11px !important; padding: 4px !important; }
+body.ov-sheet #overlapPicker .op-item { padding: 4px 6px !important; font-size: 11px !important; gap: 6px !important; }
+body.ov-sheet #overlapPicker .op-head { font-size: 10.5px !important; padding: 1px 4px 3px !important; }
