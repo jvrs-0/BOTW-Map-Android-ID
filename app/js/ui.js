@@ -904,7 +904,7 @@ const UI = (() => {
   }
 
   /* ---------- 版本更新公告弹窗（每版首开自动弹一次，底部可随时回看） ---------- */
-  const APP_VERSION = '0.8.3';
+  const APP_VERSION = '0.8.4';
   const K_SEEN_VER = 'botwmap.seenVer.v1';
   const ANNOUNCEMENTS = [
     {
@@ -1036,6 +1036,20 @@ const UI = (() => {
   ];
   /* Catatan perubahan BOTW Map (APK): versi terbaru di atas. id = Indonesia, en = Inggris. */
   const APP_LOG = [
+    {
+      ver: "v0.8.4",
+      date: "2026-12-26",
+      id: [
+        "Overlay: kartu lebih kecil dan bisa diubah ukurannya lewat pegangan di pojok kanan bawah; posisi dan ukuran diingat, ketuk dua kali kepala kartu untuk mengembalikan",
+        "Pengaturan dibagi tiga tab (Umum, Tampilan, Data), bisa ditutup dengan mengetuk di luar kartu, dan Kembalikan ke Default meminta ketukan kedua",
+        "Kompas di peta dihapus"
+      ],
+      en: [
+        "Overlay: smaller cards that can be resized with the bottom-right handle; position and size are remembered, double-tap the card header to reset",
+        "Settings are split into three tabs (General, Display, Data), close by tapping outside the card, and Reset to Default needs a second tap",
+        "The map compass was removed"
+      ]
+    },
     {
       ver: "v0.8.3",
       date: "2026-12-22",
