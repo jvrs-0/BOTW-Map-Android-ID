@@ -2843,14 +2843,6 @@ const UI = (() => {
       if (window.BOTW_MANUAL_PROFILES) window.BOTW_MANUAL_PROFILES.refreshUI();
     });
     $('stClose').addEventListener('click', closeBox);
-    // 点击设置卡片外空白处自动关闭（与 #voiceBox / 声之记忆一致）
-    const stBtn = $('btnSettings');
-    box.addEventListener('click', e => e.stopPropagation());
-    document.addEventListener('click', e => {
-      if (box.classList.contains('hidden')) return;
-      if (stBtn && stBtn.contains(e.target)) return;
-      if (!box.contains(e.target)) closeBox();
-    });
     window.addEventListener('keydown', e => {
       if (e.key === 'Escape' && !box.classList.contains('hidden')) closeBox();
     });
