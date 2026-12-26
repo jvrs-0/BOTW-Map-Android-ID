@@ -1,0 +1,24 @@
+/* ui-recomp.css v1 - gaya seperti menu BOTW Recomp */
+/* panel: warna lembut bernuansa langit, tanpa gambar */
+body.app-ui #sidebar {
+  background:
+    radial-gradient(120% 45% at 100% 55%, rgba(84,140,190,.38), transparent 70%),
+    radial-gradient(90% 35% at 0% 85%, rgba(190,160,90,.20), transparent 70%),
+    linear-gradient(180deg, #1a3350, #14263e 55%, #101d30);
+  border: 1px solid rgba(150,200,240,.28); box-shadow: none;
+}
+body.app-ui #sidebar .side-tabs { background: #1a3350; }
+/* pil: abu kebiruan; aktif biru muda penuh dengan teks gelap */
+body.app-ui #sidebar .side-tab {
+  background: rgba(150,185,220,.18); border: 1px solid rgba(170,205,240,.28); color: #e3ecf7; box-shadow: none;
+}
+body.app-ui #sidebar .side-tab.active {
+  background: #6cc6ee; border-color: #8fd6f5; color: #0f1c2c; box-shadow: 0 0 10px rgba(108,198,238,.45); text-shadow: none;
+}
+/* kartu kategori: tipis dan rata */
+body.app-ui #sidebar .lg-group { background: rgba(160,195,230,.09); border: 1px solid rgba(170,205,240,.16); box-shadow: none; }
+body.app-ui #exploreSearchWrap input, body.app-ui #matSearchWrap input { background: rgba(160,195,230,.11); border-color: rgba(170,205,240,.2); }
+/* elemen di atas peta: tepi halus */
+body.app-ui #topBar, body.app-ui .bottom-bar, body.app-ui #zoomControls button, body.app-ui #zoomPct, body.app-ui #layoutHandle {
+  border-color: rgba(150,200,240,.28); box-shadow: 0 4px 14px rgba(0,0,0,.3);
+}
