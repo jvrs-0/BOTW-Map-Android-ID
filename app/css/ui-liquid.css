@@ -39,3 +39,20 @@ body.app-ui #sidebar .lg-group > .lg { background: transparent; border: 0; }
 /* tombol kanan */
 body.app-ui #zoomControls #btnFollow { border-color: var(--lq-cyan); box-shadow: var(--lq-glow); color: var(--lq-cyan); }
 body.app-ui #zoomControls #btnClean { border-color: rgba(242,201,76,.75); color: var(--gold); }
+
+/* liquid glass v3 */
+/* panel dan kepala tab satu warna, tidak ada kotak di belakang tab */
+body.app-ui #sidebar, body.app-ui #sidebar .side-tabs { background: #132231; }
+body.app-ui #sidebar::-webkit-scrollbar { display: none; }
+/* ikon kaca pembesar */
+body.app-ui #exploreSearchWrap, body.app-ui #matSearchWrap { position: relative; }
+body.app-ui #exploreSearchWrap::before, body.app-ui #matSearchWrap::before {
+  content: ""; position: absolute; left: 18px; top: 50%; width: 16px; height: 16px; margin-top: -8px; z-index: 1; pointer-events: none;
+  background: #4fe3ff;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='M15.5 15.5L21 21'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+body.app-ui #exploreSearchWrap input, body.app-ui #matSearchWrap input { padding-left: 34px; }
+/* jarak samping dikurangi, tetap seimbang dan menghindari kamera */
+@media (min-width: 761px) {
+  body.app-ui #sidebar { --pl: calc(var(--safe-l) * .65); padding-left: var(--pl); padding-right: var(--pl); }
+}
