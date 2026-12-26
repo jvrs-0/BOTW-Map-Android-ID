@@ -3,22 +3,23 @@
   /* jarak kamera (notch) dibuat sama di kiri dan kanan agar isi tidak condong */
   body.app-ui #sidebar { padding-right: var(--safe-l); }
 }
+body.app-ui #sidebar { --pl: 0px; scrollbar-width: none; }
+@media (min-width: 761px) { body.app-ui #sidebar { --pl: var(--safe-l); } }
+/* tab jadi kepala kartu selebar panel: isi yang digulir hilang rata di bawahnya */
 body.app-ui #sidebar .side-tabs {
-  position: sticky; top: 6px; z-index: 6; flex-shrink: 0;
-  margin: 6px 6px 0; padding: 4px; gap: 4px;
-  background: #111b36; border: 1px solid rgba(76, 212, 242, .28); border-radius: 14px;
-  box-shadow: 0 0 0 6px #0e1530, 0 6px 10px 4px rgba(8, 12, 26, .7);
+  position: sticky; top: 0; z-index: 6; flex-shrink: 0;
+  margin: 0 calc(-1 * var(--pl)); padding: 8px calc(6px + var(--pl)); gap: 6px;
+  background: #111b36; border-bottom: 1px solid rgba(76, 212, 242, .28);
 }
 body.app-ui #sidebar .side-tab { padding: 7px 0; border-radius: 10px; }
-body.app-ui #sidebar .side-tab:not(.active) { background: transparent; border-color: transparent; }
-body.app-ui #sidebar .side-tab.active { box-shadow: none; }
 /* satu garis tepi yang sama untuk semua bagian: 6px */
 body.app-ui #exploreSearchWrap, body.app-ui #matSearchWrap { padding-left: 6px; padding-right: 6px; }
 body.app-ui #sidebar .search-filter { right: 12px; }
 body.app-ui #sidebar .cat-head { padding-left: 8px; padding-right: 6px; }
 body.app-ui #sidebar .layer-list { padding-left: 6px; padding-right: 6px; }
 body.app-ui #sidebar .lg-group { margin-left: 0; margin-right: 0; }
-/* tutup celah di atas tab saat panel digulir */
-body.app-ui #sidebar .side-tabs::before {
-  content: ""; position: absolute; left: -8px; right: -8px; top: -9px; height: 8px; background: #0e1530;
-}
+/* judul kategori panjang (Perlengkapan) tidak menimpa tombol Pilih */
+body.app-ui #sidebar .lg-group:not([data-group="材料"]) > .lg { padding: 9px 6px; gap: 4px; font-size: 13px; letter-spacing: 0; }
+body.app-ui #sidebar .lg-group:not([data-group="材料"]) > .lg > span::before { margin-right: 7px; }
+body.app-ui #sidebar .lg-group:not([data-group="材料"]) > .lg > span[data-n]::after { margin-left: 5px; padding: 1px 6px; }
+body.app-ui #sidebar .lg-group .lg-btn { flex: none; padding: 3px 7px; }
