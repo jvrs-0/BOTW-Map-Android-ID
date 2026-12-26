@@ -1,0 +1,18 @@
+/* overlay gaya menu BOTW Recomp, tanpa blur */
+body.ov-sheet #topBar { background: rgba(20,38,62,.94); border-bottom-color: rgba(150,200,240,.25); }
+body.ov-sheet #sidebar {
+  background: linear-gradient(180deg, rgba(26,51,80,.94), rgba(16,29,48,.92));
+  border-right-color: rgba(150,200,240,.28);
+}
+body.ov-sheet #sidebar .side-tabs { background: #1a3350; }
+body.ov-sheet #sidebar .side-tab {
+  border-radius: 999px; background: rgba(150,185,220,.18); border: 1px solid rgba(170,205,240,.28); color: #e3ecf7; box-shadow: none;
+}
+body.ov-sheet #sidebar .side-tab.active { background: #6cc6ee; border-color: #8fd6f5; color: #0f1c2c; text-shadow: none; }
+body.ov-sheet #sidebar .lg-group { background: rgba(160,195,230,.09); border: 1px solid rgba(170,205,240,.16); box-shadow: none; }
+body.ov-sheet #exploreSearchWrap input, body.ov-sheet #matSearchWrap input { background: rgba(160,195,230,.11); border-color: rgba(170,205,240,.2); border-radius: 12px; }
+body.ov-sheet #zoomControls button, body.ov-sheet #zoomPct, body.ov-sheet .bottom-bar, body.ov-sheet #ovHandle {
+  background: rgba(20,38,62,.82); border-color: rgba(150,200,240,.3); box-shadow: none;
+}
+body.ov-sheet #zoomPct { border-radius: 999px; }
+body.ov-sheet #ovMenu.open { background: #14263e; border-color: rgba(150,200,240,.3); }
