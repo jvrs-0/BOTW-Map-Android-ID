@@ -1,0 +1,39 @@
+/* ui-glass.css v1 - tema "liquid glass" lebih cerah, tanpa backdrop-filter */
+body.app-ui { --g-top: #274862; --g-edge: rgba(190, 232, 255, .46); --text-dim: #b4cbe4; }
+body.app-ui #topBar, body.app-ui #sidebar, body.app-ui .bottom-bar, body.app-ui #zoomControls button,
+body.app-ui #zoomPct, body.app-ui #layoutHandle {
+  background: linear-gradient(170deg, rgba(50, 90, 120, .93), rgba(22, 44, 66, .91) 55%, rgba(30, 58, 82, .93));
+  border: 1px solid var(--g-edge);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38), inset 0 -1px 0 rgba(120, 220, 255, .28),
+    inset 0 0 14px rgba(150, 220, 255, .10), 0 6px 18px rgba(0, 0, 0, .38);
+}
+body.app-ui #topBar { border-radius: 22px; }
+body.app-ui #sidebar { border-radius: 20px; background: linear-gradient(180deg, var(--g-top), #1a334a 45%, #152a3f); }
+body.app-ui .bottom-bar, body.app-ui #zoomPct { border-radius: 22px; }
+body.app-ui #zoomControls #btnLayers, body.app-ui #zoomControls #btnClean { border-radius: 16px; }
+body.app-ui #zoomControls #zoomIn, body.app-ui #zoomControls #zoomFit { border-radius: 16px 16px 0 0; border-bottom: 0; }
+body.app-ui #zoomControls #zoomOut, body.app-ui #zoomControls #btnFollow { border-radius: 0 0 16px 16px; }
+body.app-ui #zoomControls button.active, body.app-ui #zoomControls #btnFollow.active { border-color: #6fe3ff; }
+/* dua pil tab di dalam satu kartu */
+body.app-ui #sidebar .side-tabs { background: var(--g-top); border: 0; gap: 8px; padding-top: 10px; padding-bottom: 8px; }
+body.app-ui #sidebar .side-tabs::before { display: none; }
+body.app-ui #sidebar .side-tab, body.app-ui #sidebar .side-tab:not(.active) {
+  border-radius: 999px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(190, 232, 255, .28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22);
+}
+body.app-ui #sidebar .side-tab.active {
+  background: rgba(90, 215, 255, .18); border-color: #6fe3ff; color: #8ceaff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 0 10px rgba(90, 215, 255, .45);
+}
+body.app-ui #sidebar #searchInput, body.app-ui #sidebar #matSearchInput {
+  border-radius: 16px; background-color: rgba(10, 26, 44, .55); border-color: rgba(190, 232, 255, .3);
+}
+body.app-ui #sidebar .lg-group, body.app-ui #sidebar .mat-cat-head {
+  border-radius: 16px !important; border-color: rgba(190, 232, 255, .3) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .11), rgba(255, 255, 255, .04));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25);
+}
+body.app-ui #sidebar .lg-group > .lg { background: transparent; }
+body.app-ui #sidebar .lg-btn, body.app-ui #sidebar .layer-actions .mini {
+  border-radius: 999px; border-color: rgba(190, 232, 255, .4); background: rgba(255, 255, 255, .07);
+}
