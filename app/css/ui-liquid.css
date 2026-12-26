@@ -1,0 +1,41 @@
+/* ui-liquid.css v2 - sesuai mockup, kaca tanpa blur, hanya aplikasi utama */
+body.app-ui {
+  --lq-bg: linear-gradient(165deg, rgba(44,66,84,.94), rgba(17,31,45,.94) 30%, rgba(12,24,36,.95));
+  --lq-line: rgba(150,205,235,.42);
+  --lq-cyan: #4fe3ff;
+  --lq-glow: 0 0 10px rgba(79,227,255,.55), inset 0 0 10px rgba(79,227,255,.22);
+  --lq-shine: inset 0 1px 0 rgba(225,248,255,.34), inset 0 -1px 0 rgba(120,215,255,.22), 0 4px 14px rgba(0,0,0,.35);
+}
+body.app-ui #topBar, body.app-ui #sidebar, body.app-ui .bottom-bar,
+body.app-ui #zoomControls button, body.app-ui #zoomPct, body.app-ui #layoutHandle {
+  background: var(--lq-bg); border: 1px solid var(--lq-line); box-shadow: var(--lq-shine);
+}
+body.app-ui #topBar, body.app-ui .bottom-bar, body.app-ui #zoomPct { border-radius: 999px; }
+body.app-ui #sidebar { border-radius: 20px; }
+body.app-ui .tb-tab.active { color: var(--lq-cyan); border-bottom-color: var(--lq-cyan); }
+
+/* tab: dua pil, latar padat agar isi tidak mengintip */
+body.app-ui #sidebar .side-tabs { background: #1a2d3f; border-bottom: 0; gap: 10px; padding-top: 10px; padding-bottom: 6px; }
+body.app-ui #sidebar .side-tab {
+  border-radius: 999px; background: rgba(255,255,255,.05); border: 1px solid var(--lq-line); color: #a9bfe0;
+}
+body.app-ui #sidebar .side-tab.active { background: rgba(79,227,255,.14); border-color: var(--lq-cyan); color: var(--lq-cyan); box-shadow: var(--lq-glow); }
+
+/* pencarian dan kategori */
+body.app-ui #exploreSearchWrap input, body.app-ui #matSearchWrap input {
+  background: rgba(255,255,255,.05); border: 1px solid var(--lq-line); border-radius: 14px;
+}
+body.app-ui #sidebar .cat-head, body.app-ui #sidebar .cat-head::before { color: var(--gold); }
+body.app-ui #sidebar .cat-head .layer-actions { flex-basis: 100%; justify-content: flex-end; }
+body.app-ui #sidebar .layer-actions .mini, body.app-ui #sidebar .lg-btn {
+  border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid var(--lq-line); color: #cfe3ff;
+}
+body.app-ui #sidebar .lg-group {
+  border: 1px solid var(--lq-line); border-radius: 14px; background: rgba(255,255,255,.045);
+  box-shadow: inset 0 1px 0 rgba(225,248,255,.16); margin-bottom: 7px; overflow: hidden;
+}
+body.app-ui #sidebar .lg-group > .lg { background: transparent; border: 0; }
+
+/* tombol kanan */
+body.app-ui #zoomControls #btnFollow { border-color: var(--lq-cyan); box-shadow: var(--lq-glow); color: var(--lq-cyan); }
+body.app-ui #zoomControls #btnClean { border-color: rgba(242,201,76,.75); color: var(--gold); }
