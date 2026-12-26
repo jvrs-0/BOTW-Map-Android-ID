@@ -263,3 +263,10 @@ window.BOTW_INL_ID = Object.assign(window.BOTW_INL_ID || {}, {
  "Your game save sync progress is not affected.": "Progres sinkronisasi save game tidak terpengaruh.",
  "Manual marks of the current profile cleared": "Penanda manual profil saat ini dihapus"
 });
+
+Object.assign(window.BOTW_INL_ID, {
+  "<li>Master Mode: enemy tiers shift <b>+1 rank</b> (up to <b>Gold</b> for Bokoblin / Moblin / Lizalfos / Lynel; Yiga caps at Blademaster).</li>": "<li>Master Mode: tier musuh naik <b>+1 tingkat</b> (sampai <b>Gold</b> untuk Bokoblin / Moblin / Lizalfos / Lynel; Yiga mentok di Blademaster).</li>",
+  "Master Mode: enemy tiers shift +1 rank (Gold tier unlocked)": "Master Mode: tier musuh naik +1 tingkat (tier Gold terbuka)",
+  "Master": "Master",
+  "Shrine cleared, but the Shrine Quest is not yet complete.": "Shrine sudah selesai, tetapi Shrine Quest-nya belum."
+});

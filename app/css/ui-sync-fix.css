@@ -1,0 +1,42 @@
+/* ui-sync-fix.css v1 - perbaikan setelah sinkron yalin v1.9.9 (BOTW Map 0.11.0) */
+
+/* Kartu detail naga (.dlg-popup, dari upstream): mulai di bawah bar atas dan
+   tidak lebih tinggi dari area peta. Tanpa ini, di HP landscape pendek bagian
+   atas kartu (tombol x) tertutup bar atas. Kartu masih bisa digeser ke samping. */
+@media (min-width: 641px) {
+  .dlg-popup:not(.mobile-sheet):not(.dlg-drop-card) {
+    top: calc(var(--safe-t, 0px) + 58px) !important;
+    max-height: calc(100dvh - var(--safe-t, 0px) - 72px) !important;
+  }
+  .dlg-popup.dlg-drop-card {
+    max-height: calc(100dvh - var(--safe-t, 0px) - 72px) !important;
+  }
+}
+@media (min-width: 641px) and (max-height: 480px) {
+  .dlg-popup:not(.mobile-sheet) {
+    width: 300px !important;
+    padding: 8px 11px 10px;
+    font-size: 12px;
+  }
+}
+
+/* Warna kartu disamakan dengan tema aplikasi (biru tua + cyan + emas) */
+.dlg-popup {
+  background: rgba(13, 22, 44, .97) !important;
+  border-color: rgba(76, 213, 245, .30) !important;
+}
+.dlg-popup .dlg-card-name, .dlg-popup .dlg-drop-k, .dlg-popup .dlg-coord-val { color: #eef4ff; }
+.dlg-popup .dlg-row-body { color: #d6e0f5; }
+.dlg-popup .dlg-stat-k, .dlg-popup .dlg-row-label, .dlg-popup .dlg-drop-v,
+.dlg-popup .dlg-note-val, .dlg-popup .dlg-leg { color: #8fa0c4; }
+.dlg-popup .dlg-stat, .dlg-popup .dlg-prereq, .dlg-popup .dlg-tab {
+  background: rgba(76, 213, 245, .06);
+  border-color: rgba(76, 213, 245, .18);
+}
+.dlg-popup .dlg-row { border-top-color: rgba(76, 213, 245, .16); }
+.dlg-popup .dlg-tab.active, .dlg-popup .dlg-next-btn, .dlg-popup .dlg-more-btn,
+.dlg-popup .dlg-locate-btn, .dlg-popup .dlg-copy-btn {
+  background: rgba(76, 213, 245, .14);
+  border-color: rgba(76, 213, 245, .50);
+  color: #4cd5f5;
+}

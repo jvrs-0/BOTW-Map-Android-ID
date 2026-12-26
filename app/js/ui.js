@@ -350,8 +350,12 @@ const UI = (() => {
 
   /* ---------- 图层列表 ---------- */
   const VIRTUAL_CATS = {
-    shrine_dlc: { key: 'shrine_dlc', cn: 'DLC 神庙', en: 'DLC Shrines' }
+    shrine_dlc: { key: 'shrine_dlc', cn: 'DLC 神庙', en: 'DLC Shrines' },
+    airoctarock: { key: 'airoctarock', cn: '天空八爪怪', en: 'Sky Octorok' }
   };
+  function isMasterMode() {
+    return !!(window.EnemyTiers && window.EnemyTiers.isMasterMode && window.EnemyTiers.isMasterMode());
+  }
   const CAT_LABEL_ZH = { memory: '照片记忆', lynel: '人马', talus: '岩石巨人' };
   const CAT_LABEL_EN = { memory: 'Memories', lynel: 'Lynel', talus: 'Stone Talus' };
   const K_GROUP_COLLAPSE = 'botwmap.groupCollapsed.v1';
@@ -405,6 +409,7 @@ const UI = (() => {
         const row = document.createElement('div');
         row.className = 'lrow' + (map.enabled.has(key) ? ' on' : '');
         row.dataset.cat = key;
+        if (key === 'airoctarock' && !isMasterMode()) row.style.display = 'none';
         const dispName = CAT_LABEL_ZH[key] || cat.cn;
         row.innerHTML = `
           ${cfg.icon ? `<img class="lg-ic" src="assets/icons/${cfg.icon}" alt="" loading="lazy">` : `<span class="dot" style="background:${cfg.color || '#888'}"></span>`}
@@ -431,7 +436,7 @@ const UI = (() => {
         const gname = btn.dataset.group;
         if (gname === '收集') {
           const keys = CAT_GROUP['收集'] || [];
-          const chestSubs = ['normal', 'dlc', 'hard'];
+          const chestSubs = isMasterMode() ? ['normal', 'dlc', 'hard'] : ['normal', 'dlc'];
           const chestOn = window.ChestPanel ? chestSubs.every(s => window.ChestPanel.isOn(s)) : true;
           const allOn = keys.every(k => map.enabled.has(k)) && chestOn;
           keys.forEach(k => { if (allOn) map.enabled.delete(k); else map.enabled.add(k); });
@@ -443,8 +448,8 @@ const UI = (() => {
           saveLayers(); updateLayerList(); syncExtGroupBtns(); map.draw(); renderStats();
           return;
         }
-        const keys = CAT_GROUP[gname];
-        if (!keys) return;
+        const keys = (CAT_GROUP[gname] || []).filter(k => k !== 'airoctarock' || isMasterMode());
+        if (!keys.length) return;
         const allOn = keys.length > 0 && keys.every(k => map.enabled.has(k));
         keys.forEach(k => { if (allOn) map.enabled.delete(k); else map.enabled.add(k); });
         if (map.enabled.has('seed')) ensureKoroksLoaded();
@@ -617,6 +622,7 @@ const UI = (() => {
     const wrap = $('layerList');
     if (!wrap) return;
     applyCollapsedState();
+    const master = isMasterMode();
     const defs = [
       {
         group: '收集',
@@ -625,8 +631,7 @@ const UI = (() => {
           () => map.enabled.has('memory'),
           () => !!(window.ChestPanel && window.ChestPanel.isOn('normal')),
           () => !!(window.ChestPanel && window.ChestPanel.isOn('dlc')),
-          () => !!(window.ChestPanel && window.ChestPanel.isOn('hard')),
-        ]
+        ].concat(master ? [() => !!(window.ChestPanel && window.ChestPanel.isOn('hard'))] : [])
       },
       {
         group: '装备',
@@ -666,10 +671,22 @@ const UI = (() => {
   function updateLayerList() {
     const isEn = window.I18N && window.I18N.getLang() === 'en';
     const wrap = $('layerList');
+    const master = isMasterMode();
+    // 大师模式专属行显隐同步（天空八爪怪 + 大师模式宝箱）
+    if (wrap) {
+      const airRow = wrap.querySelector('.lrow[data-cat="airoctarock"]');
+      if (airRow) airRow.style.display = master ? '' : 'none';
+      const chHardRow = wrap.querySelector('.lrow[data-cat="chest_hard"]');
+      if (chHardRow) chHardRow.style.display = master ? '' : 'none';
+    }
     // 真实统计左侧栏全部非材料可见图层（含探索/收集/任务/装备/设施/强敌/普通怪物）
     const visRows = wrap ? wrap.querySelectorAll('.lg-group:not([data-group="材料"]) .lrow') : [];
-    let shown = 0, total = visRows.length;
-    visRows.forEach(r => { if (r.classList.contains('on')) shown++; });
+    let shown = 0, total = 0;
+    visRows.forEach(r => {
+      if (r.style.display === 'none') return;
+      total++;
+      if (r.classList.contains('on')) shown++;
+    });
     $('layerCount').textContent = shown + '/' + total + (isEn ? __L(' Layers') : ' 图层');
     // 分组按钮状态
     const byKey = Object.assign({}, VIRTUAL_CATS);
@@ -693,13 +710,14 @@ const UI = (() => {
       if (group === '收集') continue; // 「收集」组由 syncExtGroupBtns 统一算 5 项（含宝箱 3 子类）
       const btn = wrap.querySelector(`.lg-btn[data-group="${group}"]`);
       if (!btn) continue;
-      const on = keys.filter(k => map.enabled.has(k)).length;
+      const visKeys = keys.filter(k => k !== 'airoctarock' || master);
+      const on = visKeys.filter(k => map.enabled.has(k)).length;
       if (isEn) {
-        btn.textContent = on === keys.length ? __L('Clear') : (on === 0 ? __L('Select') : __L('Select (') + on + '/' + keys.length + ')');
+        btn.textContent = on === visKeys.length ? __L('Clear') : (on === 0 ? __L('Select') : __L('Select (') + on + '/' + visKeys.length + ')');
       } else {
-        btn.textContent = on === keys.length ? '清空本组' : (on === 0 ? '全选本组' : `全选（${on}/${keys.length}）`);
+        btn.textContent = on === visKeys.length ? '清空本组' : (on === 0 ? '全选本组' : `全选（${on}/${visKeys.length}）`);
       }
-      btn.style.opacity = on === keys.length ? '1' : '0.75';
+      btn.style.opacity = on === visKeys.length ? '1' : '0.75';
     }
     syncExtGroupBtns();
     // 更新每行的名称
@@ -904,9 +922,125 @@ const UI = (() => {
   }
 
   /* ---------- 版本更新公告弹窗（每版首开自动弹一次，底部可随时回看） ---------- */
-  const APP_VERSION = '0.10.1';
+  const APP_VERSION = '0.11.0';
   const K_SEEN_VER = 'botwmap.seenVer.v1';
   const ANNOUNCEMENTS = [
+    {
+      ver: 'v1.9.9',
+      date: '2026-12-25',
+      zh: [
+        '新增导入自定义语音包（.zip），支持本地离线保存与删除',
+        '支持自由切换任意角色语音包，缺失词条自动回退内置语音'
+      ],
+      en: [
+        'Added custom voice pack (.zip) import with offline local storage and delete',
+        'Switch between any character voice pack with automatic fallback for missing clips'
+      ]
+    },
+    {
+      ver: 'v1.9.8',
+      date: '2026-12-22',
+      zh: [
+        '修复四个英杰之诗 DLC 误标大精灵蒂拉接取的问题',
+        '补齐四处英杰石碑、16 座 DLC 神庙与关键试练坐标',
+        '完善《Ex 英杰们的诗篇》全流程指引与幻影战位置'
+      ],
+      en: [
+        'Fixed all 4 Champion\'s Ballad DLC quests pointing to Great Fairy Tera',
+        'Added 4 Hero reliefs, 16 DLC shrines, and key trial coordinates',
+        'Completed EX The Champions\' Ballad flow guide and blight battle locations'
+      ]
+    },
+    {
+      ver: 'v1.9.7',
+      date: '2026-12-22',
+      zh: [
+        '升级三条龙轨迹为官方精确航线',
+        '新增 488 个龙掉落落点开关',
+        '新增龙详情卡，可查看前置与推荐刷点'
+      ],
+      en: [
+        'Upgraded all 3 dragon routes to official RomFS flight rails',
+        'Added toggle for 488 dragon material drop target points',
+        'Added dragon detail card with prerequisites and recommended farming spots'
+      ]
+    },
+    {
+      ver: 'v1.9.6',
+      date: '2026-12-21',
+      zh: [
+        '统一全站坐标显示格式为 X · Z · Y，修复部分错误标点',
+        '完成 125 条声之记忆坐标与高度校对，优化卡片体验'
+      ],
+      en: [
+        'Unified coordinate format to X · Z · Y and fixed misplaced markers',
+        'Audited all 125 Voice Memories coordinates/heights and improved card UX'
+      ]
+    },
+    {
+      ver: 'v1.9.5',
+      date: '2026-12-21',
+      zh: [
+        '修复 216 个克洛格存档同步漏标与相邻串标问题',
+        '修正海拉鲁猜谜试练答案错误和武器迷任务翻译错误'
+      ],
+      en: [
+        'Fixed 216 Korok Seeds missing or cross-matching during save sync',
+        'Fixed Riddles of Hyrule answer error and Weapon Connoisseur naming errors'
+      ]
+    },
+    {
+      ver: 'v1.9.4',
+      date: '2026-12-21',
+      zh: [
+        '校准全部 900 个克洛格真实坐标，消除最多 17m 偏移',
+        '同步修正 900 个克洛格海拔高度，修复城堡等处串层'
+      ],
+      en: [
+        'Aligned all 900 Korok Seed coordinates to exact romfs positions (fixing up to 17m drift)',
+        'Synced exact Y heights for all 900 Koroks, fixing elevation errors such as Hyrule Castle'
+      ]
+    },
+    {
+      ver: 'v1.9.3',
+      date: '2026-12-20',
+      zh: [
+        '以 romfs 官方简中重建全部 152 条任务并校对',
+        '修正 EX/寻宝宝箱与神庙挑战真实坐标',
+        '任务卡优化，完善任务流程地点',
+        '更新帮助 FAQ 页，加入 xnavi 下载地址'
+      ],
+      en: [
+        'Rebuilt and proofread all 152 quests from official romfs Chinese text',
+        'Fixed real coordinates for EX/treasure chests and shrine challenge targets',
+        'Improved quest card layout and flow locations',
+        'Updated Help & FAQ with xnavi download links'
+      ]
+    },
+    {
+      ver: 'v1.9.2',
+      date: '2026-12-19',
+      zh: [
+        '新增设置「游戏模式」单选，分离大师与普通模式',
+        '修复大师模式世界等级与怪物位阶整体少算一档',
+        '同步地图 4 族黄金怪与人马，拆分「天空八爪怪」独立分类'
+      ],
+      en: [
+        'Added Game Mode toggle (Normal / Master Mode), separating both rule sets',
+        'Fixed Master Mode world level and enemy tiers being off by one rank',
+        'Synced Golden enemies and Lynels on the map; split Sky Octorok into its own category'
+      ]
+    },
+    {
+      ver: 'v1.9.1',
+      date: '2026-12-18',
+      zh: [
+        '优化离线地图连接逻辑'
+      ],
+      en: [
+        'Improved offline map connection logic'
+      ]
+    },
     {
       ver: 'v1.9.0',
       date: '2026-12-16',
@@ -1036,6 +1170,12 @@ const UI = (() => {
   ];
   /* Catatan perubahan BOTW Map (APK): versi terbaru di atas. id = Indonesia, en = Inggris. */
   const APP_LOG = [
+    {
+      ver: "v0.11.0",
+      date: "2026-12-26",
+      id: ["Gabung pembaruan yalin BOTWmap sampai v1.9.9 (data quest, koordinat Korok, Master Mode, naga, paket suara ZIP)"],
+      en: ["Merged yalin BOTWmap updates up to v1.9.9 (quest data, Korok coordinates, Master Mode, dragons, ZIP voice packs)"]
+    },
     {
       ver: "v0.10.1",
       date: "2026-12-26",
@@ -1617,6 +1757,10 @@ const UI = (() => {
   let navMk = null;   // v1.4.0：当前卡片对应的导航目标（标记或材料点），用于导航/停止切换
 
   function onSelect(hit) {
+    // 非声之记忆点击（含其他标点与空白处）统一关闭声之记忆卡并恢复主信息卡
+    if (!(hit && hit.ext && hit.ext.type === 'vm') && window.BOTW_VM && typeof window.BOTW_VM.closeCard === 'function') {
+      window.BOTW_VM.closeCard();
+    }
     if (!hit) { currentMarker = null; navMk = null; hideInfo(); return; }
     // V1.6.0 外部图层命中：任务点 → 任务卡片；装备点 → 装备卡片（两卡互斥）
     if (hit.ext) {
@@ -1749,7 +1893,7 @@ const UI = (() => {
     const navPoint = matPx || (pts.length ? matCenter(pts) : null);
     $('cardMetaRegion').textContent = matPx ? nearestRegion(matPx) : (isEn ? __L('Worldwide') : '全图分布');
     $('cardMetaCoord').textContent = matPx
-      ? 'X ' + map.gameCoord(matPx)[0] + ' · Z ' + map.gameCoord(matPx)[1]
+      ? window.fmtCoord(map.gameCoord(matPx)[0], map.gameCoord(matPx)[1])
       : '—';
     $('cardMetaPos').textContent = matPx ? posLabel(m, pts, matPx) : (m.count ? (isEn ? m.count + __L(' locations worldwide') : '全图 ' + m.count + ' 个点位') : (isEn ? __L('No fixed spawn') : '无固定刷点'));
     $('cardMeta').classList.remove('hidden');
@@ -1922,8 +2066,8 @@ const UI = (() => {
     $('cardRegion').innerHTML = '<span class="fd-l">' + (window.I18N ? window.I18N.t('card.region', '区域') : '区域') + '</span><span class="fd-v">' + esc(dispRegion) + '</span>';
     $('cardTower').innerHTML = '<span class="fd-l">' + (window.I18N ? window.I18N.t('card.tower', '塔域') : '塔域') + '</span><span class="fd-v">' + esc(dispTower) + '</span>';
     const gyH = (window.BOTW_HEIGHTS && window.BOTW_HEIGHTS.lookup) ? window.BOTW_HEIGHTS.lookup(mk.id, mk.px) : null;
-    const hSuffix = (gyH != null) ? (' · ' + (isEn ? __L('Height ') : '高度 ') + gyH) : '';
-    $('cardCoord').innerHTML = '<span class="fd-l">' + (window.I18N ? window.I18N.t('card.coord', '坐标') : '坐标') + '</span><span class="fd-v fd-num">X ' + gx + ' · Z ' + gz + hSuffix + '</span>';
+    const coordTxt = window.fmtCoord ? window.fmtCoord(gx, gz, gyH) : ('X ' + gx + ' · Z ' + gz + (gyH != null ? ' · Y ' + gyH : ''));
+    $('cardCoord').innerHTML = '<span class="fd-l">' + (window.I18N ? window.I18N.t('card.coord', '坐标') : '坐标') + '</span><span class="fd-v fd-num">' + coordTxt + '</span>';
     if (window.CardLayout) {
       window.CardLayout.closeOthersMobile('infoCard');
       window.CardLayout.resetMobileExpand($('infoCard'));
@@ -2033,7 +2177,7 @@ const UI = (() => {
     $('cardRegion').innerHTML = '<span class="fd-l">' + (window.I18N ? window.I18N.t('card.region', '区域') : '区域') + '</span><span class="fd-v">' + (window.I18N ? window.I18N.t('card.custom', '自定义') : '自定义') + '</span>';
     $('cardTower').classList.add('hidden');
     $('cardTower').innerHTML = '';
-    $('cardCoord').innerHTML = '<span class="fd-l">' + (window.I18N ? window.I18N.t('card.coord', '坐标') : '坐标') + '</span><span class="fd-v fd-num">X ' + gx + ' · Z ' + gz + '</span>';
+    $('cardCoord').innerHTML = '<span class="fd-l">' + (window.I18N ? window.I18N.t('card.coord', '坐标') : '坐标') + '</span><span class="fd-v fd-num">' + (window.fmtCoord ? window.fmtCoord(gx, gz) : ('X ' + gx + ' · Z ' + gz)) + '</span>';
     $('cardExtra').innerHTML = c.note ? '<div class="row fd-row"><span class="fd-l">' + (window.I18N ? window.I18N.t('card.note', '备注') : '备注') + '</span><span class="fd-v">' + esc(c.note) + '</span></div>' : '';
     $('cardKorok').classList.add('hidden');
     $('cardKorok').innerHTML = '';
@@ -2229,7 +2373,7 @@ const UI = (() => {
   /* ---------- 坐标读数 ---------- */
   function onCoord(game, mpx) {
     const inMap = mpx[0] >= 0 && mpx[1] >= 0 && mpx[0] <= 24000 && mpx[1] <= 20000;
-    const txt = inMap ? `X: ${game[0]}  Z: ${game[1]}` : 'X: --  Z: --';
+    const txt = inMap ? (window.fmtCoord ? window.fmtCoord(game[0], game[1]) : `X ${game[0]} · Z ${game[1]}`) : 'X -- · Z --';
     window.__hoverCoord = txt;
     if ($('coordReadout')) $('coordReadout').textContent = txt;
     if ((!map || !map.live || !map.live.online) && typeof window._botwRefreshStatus === 'function') {
@@ -2752,17 +2896,17 @@ const UI = (() => {
     function syncSettings() {
       syncSettingsFn = syncSettings;
       setOptBtn('stLang', window.I18N ? (window.I18N.getUiLang ? window.I18N.getUiLang() : window.I18N.getLang()) : 'zh');
+      setOptBtn('stGameMode', isMasterMode() ? 'master' : 'normal');
       setOptBtn('stDoneMode', S.s.doneMode);
       const exDragon = $('stExDragon');
       if (exDragon) exDragon.classList.toggle('sel', !!S.s.dragonPath);
+      const exDragonDrops = $('stExDragonDrops');
+      if (exDragonDrops) exDragonDrops.classList.toggle('sel', !!S.s.dragonDrops);
       const exTrail = $('stExTrail');
       if (exTrail) exTrail.classList.toggle('sel', S.s.liveTrail !== false);
       const dlcOn = !!(window.EnemyTiers && window.EnemyTiers.dlcState && (window.EnemyTiers.dlcState().quest || window.EnemyTiers.dlcState().dlc2));
       const exDlc = $('stExDlcQuest');
       if (exDlc) exDlc.classList.toggle('sel', dlcOn);
-      const masterOn = !!(window.EnemyTiers && window.EnemyTiers.dlcState && (window.EnemyTiers.dlcState().hardmode || window.EnemyTiers.dlcState().master));
-      const exMaster = $('stExMasterMode');
-      if (exMaster) exMaster.classList.toggle('sel', masterOn);
       $('stHideCats').classList.toggle('hidden', S.s.doneMode !== 'hide');
       if (chipsWrap) {
         chipsWrap.querySelectorAll('.st-chip').forEach(c => {
@@ -2797,6 +2941,21 @@ const UI = (() => {
         syncSettings();
       });
     });
+    // 游戏模式切换（普通模式 / 大师模式，联动世界等级规则、大师宝箱与天空八爪怪）
+    document.querySelectorAll('#stGameMode .st-opt').forEach(b => {
+      b.addEventListener('click', () => {
+        if (window.EnemyTiers && window.EnemyTiers.setGameMode) {
+          window.EnemyTiers.setGameMode(b.dataset.v);
+        }
+        updateLayerList();
+        syncSettings();
+        map.draw();
+      });
+    });
+    window.addEventListener('botw-game-mode-changed', () => {
+      syncSettings();
+      updateLayerList();
+    });
     // 已完成标记：灰化 / 隐藏
     document.querySelectorAll('#stDoneMode .st-opt').forEach(b => {
       b.addEventListener('click', () => {
@@ -2810,6 +2969,9 @@ const UI = (() => {
         const k = b.dataset.k;
         if (k === 'dragonPath') {
           S.s.dragonPath = !S.s.dragonPath;
+          S.save(); map.draw(); syncSettings();
+        } else if (k === 'dragonDrops') {
+          S.s.dragonDrops = !S.s.dragonDrops;
           S.save(); map.draw(); syncSettings();
         } else if (k === 'liveTrail') {
           S.s.liveTrail = (S.s.liveTrail === false);
@@ -2830,10 +2992,6 @@ const UI = (() => {
         } else if (k === 'dlcQuest') {
           const cur = !!(window.EnemyTiers && window.EnemyTiers.dlcState && (window.EnemyTiers.dlcState().quest || window.EnemyTiers.dlcState().dlc2));
           if (window.EnemyTiers && window.EnemyTiers.setDlc) window.EnemyTiers.setDlc('quest', !cur);
-          map.draw(); syncSettings();
-        } else if (k === 'masterMode') {
-          const cur = !!(window.EnemyTiers && window.EnemyTiers.dlcState && (window.EnemyTiers.dlcState().hardmode || window.EnemyTiers.dlcState().master));
-          if (window.EnemyTiers && window.EnemyTiers.setDlc) window.EnemyTiers.setDlc('hardmode', !cur);
           map.draw(); syncSettings();
         }
       });
@@ -2902,12 +3060,14 @@ const UI = (() => {
       map.regionStyle = Object.assign({}, DEFAULT_STYLE);
       S.s.doneMode = S.D.doneMode;
       S.s.hideCats = Object.assign({}, S.D.hideCats);
-      S.s.dragonPath = true; S.s.liveTrail = true; S.s.regionShow = true;
+      S.s.dragonPath = true; S.s.dragonDrops = false; S.s.liveTrail = true; S.s.regionShow = true;
       S.s.iconNames = true; S.s.chestEquipNames = true; S.s.taskNames = false;
       S.s.iconNameMinPct = 1600; S.s.chestEquipNameMinPct = 1600; S.s.taskNameMinPct = 2000;
       if (window.EnemyTiers && window.EnemyTiers.setDlc) {
         window.EnemyTiers.setDlc('quest', false);
-        window.EnemyTiers.setDlc('hardmode', false);
+      }
+      if (window.EnemyTiers && window.EnemyTiers.setGameMode) {
+        window.EnemyTiers.setGameMode('normal');
       }
       map.showRegions = true;
       map.showIconNames = true;

@@ -77,11 +77,10 @@ window.BOTW_INL_ID = Object.assign(window.BOTW_INL_ID || {}, {
 });
 
 // 本地追踪服务地址（v3.2.2 端口自愈 + 多端口发现，PLAN-PORT-FAILOVER）：
-//   页面由 PC 以 http 提供（手机/iPad 局域网镜像）→ 用同源 location.origin，
-//   规避浏览器对 https 页面连 http/ws 局域网地址的混合内容 + PNA/LNA 限制；
-//   其余场景（PC 本机开 https 公网站 / localhost）→ 在 127.0.0.1 的 8766~8770 中
-//   发现 xnavi（xnavi 独占绑定五端口，8766 被占时自动落后端口，见 discoverLiveAPI）。
-const LIVE_MIRROR = (location.protocol === 'http:' && !/^(127\.0\.0\.1|localhost)$/.test(location.hostname));
+//   凡由 xnavi 静态托管的 /botw/ 离线页（PC 本机 127.0.0.1 / 手机局域网 / HTTPS 隧道）
+//   一律直接用同源 location.origin（跳过 5 端口盲扫，对齐 TOTKmap）；
+//   其余场景（在线公网站）→ 在 127.0.0.1 的 8766~8770 中发现 xnavi（见 discoverLiveAPI）。
+const LIVE_MIRROR = (location.pathname.indexOf('/botw/') === 0);
 let LIVE_API = LIVE_MIRROR ? location.origin : 'http://127.0.0.1:8766';
 
 const LIVE = (() => {
@@ -223,7 +222,7 @@ const LIVE = (() => {
       el.textContent = (window.I18N && window.I18N.t('map.unlocated')) || __L('Not located');
       return;
     }
-    el.textContent = `${Math.round(L.gx)}, ${Math.round(L.gy)}, ${Math.round(L.gz)}`;
+    el.textContent = window.fmtCoord ? window.fmtCoord(L.gx, L.gz, L.gy) : `X ${Math.round(L.gx)} · Z ${Math.round(L.gz)} · Y ${Math.round(L.gy)}`;
   }
   function initCleanMode() {
     const btn = document.getElementById('btnClean');
@@ -917,7 +916,7 @@ const LIVE = (() => {
       txt = __L('Locating… move your character');
       cls = 'warn';
     } else {
-      txt = `X: ${Math.round(L.gx)}  Y: ${Math.round(L.gy)}  Z: ${Math.round(L.gz)}` +
+      txt = (window.fmtCoord ? window.fmtCoord(L.gx, L.gz, L.gy) : `X ${Math.round(L.gx)} · Z ${Math.round(L.gz)} · Y ${Math.round(L.gy)}`) +
             (L.tdist != null ? ` · ${__L('Target')} ${Math.round(L.tdist)}m` : '');
       cls = 'on';
     }
@@ -962,7 +961,7 @@ const LIVE = (() => {
       // 新版 xnavi：/progress 已包含全量 sync 载荷，网页直接渲染（零二进制解析、零加载大表）
       if (progJson && progJson.sync && typeof SAVE_UPLOAD !== 'undefined' && SAVE_UPLOAD.applySync) {
         try {
-          SAVE_UPLOAD.applySync(progJson.sync, progJson.counts);
+          SAVE_UPLOAD.applySync(progJson.sync, progJson.counts, progJson.hardMode);
         } catch (eSync) {
           console.warn('[live] applySync 失败:', eSync);
         }
@@ -1003,28 +1002,40 @@ const LIVE = (() => {
     }
     map.live.pointsLoaded = true;    // points 口径已成功应用 → saveLoaded 判定依据（map.js）
     const points = j.points;
-    // 已完成点的空间网格（128px 格）
+    // 已完成点的索引：
+    //   1. doneById（优先）：p.t + ':' + p.en —— korok(900)/tower(15)/beast(4) 均与 mk.id 100% 精确一致，
+    //      彻底免疫坐标校准/偏移与相邻串标（Debug #63：v1.9.4 校准 900 克洛格坐标后旧 8px 距离匹配漏 216 + 串 2）。
+    //   2. grid（兜底，128px 格 + 8px 半径）：仅用于 p.en 为空或与 mk.id 不同名的类型（16 个 DLC 神庙、23 个回忆）；
+    //      korok 严禁回落坐标兜底，杜绝相邻克洛格（如 Seed356/Seed357 仅隔 5.71px）串标。
     const CELL = 128;
+    const doneById = new Set();
     const grid = new Map();
     for (const p of points) {
       if (!p.done) continue;
+      if (p.en) doneById.add(p.t + ':' + p.en);
+      if (p.t === 'korok') continue;
       const gk = Math.floor(p.x / CELL) + '_' + Math.floor(p.y / CELL);
       if (!grid.has(gk)) grid.set(gk, []);
       grid.get(gk).push(p);
     }
-    // 每个可收集标注：附近 8px 内存在同类型存档点 → 存档已完成
     const done = new Set();
     for (const mk of map.markers) {
       const t = DONE_TYPES[mk.cat];
-      const cx = Math.floor(mk.px[0] / CELL), cy = Math.floor(mk.px[1] / CELL);
       let hit = false;
-      for (let dx = -1; dx <= 1 && !hit; dx++) {
-        for (let dy = -1; dy <= 1 && !hit; dy++) {
-          const arr = grid.get((cx + dx) + '_' + (cy + dy));
-          if (!arr) continue;
-          for (const p of arr) {
-            if (p.t === t && Math.hypot(p.x - mk.px[0], p.y - mk.px[1]) <= 8) {
-              hit = true; break;
+      if (t) {
+        if (doneById.has(t + ':' + mk.id)) {
+          hit = true;
+        } else if (t !== 'korok') {
+          const cx = Math.floor(mk.px[0] / CELL), cy = Math.floor(mk.px[1] / CELL);
+          for (let dx = -1; dx <= 1 && !hit; dx++) {
+            for (let dy = -1; dy <= 1 && !hit; dy++) {
+              const arr = grid.get((cx + dx) + '_' + (cy + dy));
+              if (!arr) continue;
+              for (const p of arr) {
+                if (p.t === t && Math.hypot(p.x - mk.px[0], p.y - mk.px[1]) <= 8) {
+                  hit = true; break;
+                }
+              }
             }
           }
         }
