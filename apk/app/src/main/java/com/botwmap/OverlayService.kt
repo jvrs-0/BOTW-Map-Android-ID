@@ -14,6 +14,7 @@ import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.os.IBinder
@@ -27,6 +28,7 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
+import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -42,8 +44,8 @@ import android.widget.Toast
  * Overlay peta: gelembung -> minimap bulat (peta saja) -> lembar penuh (menu).
  * Berjalan sebagai foreground service. Dimatikan secara default, dinyalakan dari Pengaturan di app.
  *
- * Untuk uji FPS: ukuran panel (S/M/L) dan batas frame gambar (15/30/60) bisa diganti dari header
- * panel. Saat panel diciutkan jadi gelembung, WebView terlepas dari jendela sehingga tidak menggambar.
+ * Untuk uji FPS: ukuran minimap (S/M/L) dan batas frame gambar (15/30/60, menu titik tiga di lembar)
+ * bisa diganti. Saat panel diciutkan jadi gelembung, WebView terlepas dari jendela sehingga tidak menggambar.
  */
 class OverlayService : Service() {
     private lateinit var wm: WindowManager
@@ -71,8 +73,7 @@ class OverlayService : Service() {
     private var unlockView: TextView? = null
     private lateinit var unlockLp: WindowManager.LayoutParams
     private val corners = ArrayList<View>()
-    private var tvFps: TextView? = null
-    private var tvKb: TextView? = null
+    private var header: View? = null
     internal var fileCb: ValueCallback<Array<Uri>>? = null
     private val prefs by lazy { getSharedPreferences("ov", Context.MODE_PRIVATE) }
 
@@ -194,6 +195,7 @@ class OverlayService : Service() {
             w.destroy()
         }
         web = null
+        header = null
         panel = null
         bubble = null
         fileCb?.onReceiveValue(null)
@@ -210,7 +212,11 @@ class OverlayService : Service() {
         w.settings.domStorageEnabled = true
         // Suara navigasi harus bisa bunyi tanpa menyentuh panel saat main
         w.settings.mediaPlaybackRequiresUserGesture = false
+        // Tombol di bar halaman (tutup, minimap, keyboard, FPS). Harus dipasang sebelum loadUrl.
+        w.addJavascriptInterface(OvBridge(), "BotwOvNative")
         w.webViewClient = object : WebViewClient() {
+            // Selama halaman belum siap, bar bawaan tetap tampil supaya overlay selalu bisa ditutup
+            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) { header?.visibility = View.VISIBLE }
             override fun onPageFinished(view: WebView?, url: String?) { applyFps(); applyMode() }
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val u = request.url
@@ -240,25 +246,21 @@ class OverlayService : Service() {
         }
         web = w
 
-        // Header panel: judul (pegangan geser) + tombol
-        val header = LinearLayout(ui)
-        header.orientation = LinearLayout.HORIZONTAL
-        header.gravity = Gravity.CENTER_VERTICAL
-        header.setBackgroundColor(Color.parseColor("#101A33"))
+        // Bar cadangan: hanya terlihat bila halaman gagal dimuat (normalnya diganti bar di halaman)
+        val head = LinearLayout(ui)
+        head.orientation = LinearLayout.HORIZONTAL
+        head.gravity = Gravity.CENTER_VERTICAL
+        head.setBackgroundColor(Color.parseColor("#101A33"))
         val title = TextView(ui)
         title.text = "BOTW Map"
         title.setTextColor(Color.parseColor("#93A4C4"))
         title.textSize = 12f
         title.gravity = Gravity.CENTER_VERTICAL
         title.setPadding(dp(10), 0, dp(6), 0)
-        header.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
-        tvFps = hdrBtn("${FPS_OPTS[fpsIdx]}fps") { cycleFps() }
-        tvKb = hdrBtn("Aa") { toggleKeyboard() }
-        val tvMin = hdrBtn("Mini") { showMini() }
-        val tvClose = hdrBtn("\u00D7") { shutdown() }
-        for (t in listOf(tvFps!!, tvKb!!, tvMin, tvClose)) {
-            header.addView(t, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        }
+        head.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        head.addView(hdrBtn("\u00D7") { collapse() },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        header = head
 
         val p = LinearLayout(ui)
         p.orientation = LinearLayout.VERTICAL
@@ -267,7 +269,7 @@ class OverlayService : Service() {
         pbg.setStroke(dp(1), Color.parseColor("#2A5F73"))
         p.background = pbg
         p.setPadding(dp(1), dp(1), dp(1), dp(1))
-        p.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(34)))
+        p.addView(head, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(34)))
         val sb = FrameLayout(ui)
         sheetBody = sb
         p.addView(sb, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
@@ -275,7 +277,6 @@ class OverlayService : Service() {
         panelLp = newLp(dp(300), dp(200), false)
         panelLp.x = prefs.getInt("px", -1)
         panelLp.y = prefs.getInt("py", dp(8))
-        drag(title, p, panelLp, null)
 
         buildMini()
 
@@ -519,7 +520,6 @@ class OverlayService : Service() {
     private fun cycleFps() {
         fpsIdx = (fpsIdx + 1) % FPS_OPTS.size
         prefs.edit().putInt("fps", fpsIdx).apply()
-        tvFps?.text = "${FPS_OPTS[fpsIdx]}fps"
         applyFps()
     }
 
@@ -532,7 +532,6 @@ class OverlayService : Service() {
 
     private fun setKeyboard(on: Boolean) {
         keyboardOn = on
-        tvKb?.setTextColor(Color.parseColor(if (on) "#F2C94C" else "#3DD6F5"))
         val p = panel ?: return
         val nf = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
         panelLp.flags = if (on) panelLp.flags and nf.inv() else panelLp.flags or nf
@@ -547,6 +546,24 @@ class OverlayService : Service() {
                 val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
                 imm.hideSoftInputFromWindow(w.windowToken, 0)
             }
+        }
+    }
+
+    /** Dipanggil dari JS (thread khusus WebView), jadi aksi tampilan dipindah ke thread UI lewat post. */
+    inner class OvBridge {
+        private fun onUi(f: () -> Unit) { web?.post { if (web != null) f() } }
+
+        @JavascriptInterface fun ready() = onUi { header?.visibility = View.GONE }
+        @JavascriptInterface fun close() = onUi { collapse() }
+        @JavascriptInterface fun mini() = onUi { showMini() }
+        @JavascriptInterface fun stop() = onUi { shutdown() }
+        @JavascriptInterface fun keyboard(on: Boolean) = onUi { setKeyboard(on) }
+        @JavascriptInterface fun keyboardOn(): Boolean = this@OverlayService.keyboardOn
+        @JavascriptInterface fun fps(): Int = FPS_OPTS[fpsIdx]
+        @JavascriptInterface fun nextFps(): Int {
+            val n = FPS_OPTS[(fpsIdx + 1) % FPS_OPTS.size]
+            onUi { cycleFps() }
+            return n
         }
     }
 

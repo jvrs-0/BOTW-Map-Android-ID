@@ -65,12 +65,92 @@
     var b = document.getElementById(id);
     if (b) b.click();
   }
+  /* ---------- Lembar penuh (v0.9.0): satu bar, panel kategori jadi laci, menu kecil ---------- */
+  function sheetUi() {
+    var body = document.body, bar = document.getElementById('topBar'), area = document.getElementById('mapArea');
+    if (!bar || !area || document.getElementById('ovClose')) return;
+    var N = window.BotwOvNative;
+    function en() { return root.lang === 'en'; }
+    function $(id) { return document.getElementById(id); }
+    function el(tag, id, parent, text) {
+      var e = document.createElement(tag);
+      e.id = id;
+      if (tag === 'button') e.type = 'button';
+      if (text) e.textContent = text;
+      if (parent) parent.appendChild(e);
+      return e;
+    }
+    var more = el('button', 'ovMore', bar, '\u22EE');
+    var close = el('button', 'ovClose', bar, '\u00D7');
+    var menu = el('div', 'ovMenu', area);
+    var handle = el('button', 'ovHandle', area);
+
+    function drawer(open) {
+      body.classList.toggle('ov-side-open', open);
+      handle.textContent = open ? '\u2039' : '\u203A';
+      handle.setAttribute('aria-label', open ? 'Tutup panel' : 'Buka panel');
+      if (!open && N && N.keyboardOn()) N.keyboard(false);
+    }
+    drawer(false);
+    handle.addEventListener('click', function () { menu.classList.remove('open'); drawer(!body.classList.contains('ov-side-open')); });
+    $('mapCanvas').addEventListener('pointerdown', function () { drawer(false); menu.classList.remove('open'); });
+
+    /* Tutup laci setelah memilih layer atau hasil pencarian */
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest('#sidebar .lrow, #sidebar .mat-item, #searchResults > *, #matSearchResults > *')) {
+        setTimeout(function () { drawer(false); }, 150);
+      }
+      var tab = t.closest('.tb-tab');
+      if (tab) {
+        menu.classList.remove('open');
+        drawer(tab.getAttribute('data-act') === 'prog');
+      }
+    }, true);
+
+    function item(label, fn) {
+      var b = el('button', '', menu, label);
+      b.removeAttribute('id');
+      b.addEventListener('click', fn);
+    }
+    function paintMenu() {
+      menu.textContent = '';
+      if (!N) return;
+      var kb = N.keyboardOn();
+      item('Minimap', function () { menu.classList.remove('open'); N.mini(); });
+      item('Keyboard: ' + (kb ? (en() ? 'on' : 'nyala') : (en() ? 'off' : 'mati')), function () {
+        menu.classList.remove('open'); N.keyboard(!kb);
+      });
+      item((en() ? 'Map FPS: ' : 'FPS peta: ') + N.fps(), function () { this.textContent = (en() ? 'Map FPS: ' : 'FPS peta: ') + N.nextFps(); });
+      item(en() ? 'Turn off overlay' : 'Matikan overlay', function () { N.stop(); });
+    }
+    more.setAttribute('aria-label', 'Menu overlay');
+    close.setAttribute('aria-label', 'Tutup');
+    more.addEventListener('click', function () { paintMenu(); menu.classList.toggle('open'); });
+    close.addEventListener('click', function () { drawer(false); menu.classList.remove('open'); if (N) N.close(); });
+
+    /* Titik status dan persen zoom jadi tombol */
+    var pill = $('onlinePill2');
+    if (pill) pill.addEventListener('click', function () { var s = $('liveStatus'); if (s) s.click(); });
+    var pct = $('zoomPct');
+    if (pct) pct.addEventListener('click', function () { press('zoomFit'); });
+
+    /* Mode bersih milik aplikasi utama tidak berlaku di overlay (barnya ikut hilang, tombol mata tidak ada).
+       Preferensi tersimpan tidak diubah. */
+    function noClean() { if (body.classList.contains('clean-mode')) body.classList.remove('clean-mode'); }
+    new MutationObserver(noClean).observe(body, { attributes: true, attributeFilter: ['class'] });
+    noClean();
+
+    if (N) N.ready();
+  }
+
   window.BOTW_OV = {
     set: set,
     locate: function () { press('btnFollow'); },
     zoomIn: function () { press('zoomIn'); },
     zoomOut: function () { press('zoomOut'); }
   };
-  function init() { set(sp.get('mode') === 'sheet' ? 'sheet' : 'mini'); }
+  function init() { set(sp.get('mode') === 'sheet' ? 'sheet' : 'mini'); sheetUi(); }
   if (document.body) init(); else document.addEventListener('DOMContentLoaded', init);
 })();

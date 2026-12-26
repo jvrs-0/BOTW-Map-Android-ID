@@ -20,3 +20,94 @@ body.ov-mini #mapArea {
 body.ov-sheet #sidebar, body.ov-sheet #sidebar .layer-list {
   touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
 }
+
+/* =====================================================================
+   v0.9.0: lembar penuh. Hanya berlaku di overlay (body.ov-sheet).
+   ===================================================================== */
+#ovHandle, #ovMenu, #ovClose, #ovMore { display: none; }
+body.ov-sheet { --ov-bar: 36px; --ov-side: min(260px, 78vw); }
+
+/* Satu bar ramping, juga di lebar portrait */
+body.ov-sheet #topBar {
+  display: flex !important; position: fixed; top: 0; left: 0; right: 0; height: var(--ov-bar); z-index: 24;
+  box-sizing: border-box; padding: 0 2px 0 10px; gap: 0; align-items: stretch; justify-content: flex-end; overflow: hidden;
+  background: rgba(11, 16, 32, .96); border-bottom: 1px solid rgba(76, 212, 242, .28);
+}
+body.ov-sheet .tb-brand { display: flex; align-items: center; gap: 7px; margin-right: auto; min-width: 0; overflow: hidden; }
+body.ov-sheet .tb-brand .brand-logo { flex: 0 0 22px; width: 22px; height: 22px; color: var(--accent); }
+body.ov-sheet .tb-brand-text b { font-size: 14px; white-space: nowrap; color: var(--gold); font-variant: small-caps; }
+body.ov-sheet .tb-brand-text span { display: none; }
+/* Pil status jadi titik (ketuk = coba sambung lagi) */
+body.ov-sheet #onlinePill2 { width: 24px; height: 24px; padding: 0; gap: 0; justify-content: center; border: 0; background: none; cursor: pointer; }
+body.ov-sheet #onlinePill2 b { display: none; }
+body.ov-sheet .tb-tab {
+  display: flex; align-items: center; gap: 6px; padding: 0 11px; background: none; border: 0; border-bottom: 2px solid transparent;
+  margin: 0; font: 600 12px/1 inherit; font-family: inherit; color: var(--text-dim); white-space: nowrap; cursor: pointer;
+}
+body.ov-sheet .tb-tab.active, body.ov-sheet .tb-tab.press { color: var(--accent); border-bottom-color: var(--accent); }
+body.ov-sheet .tb-tab .tb-ico { width: 15px; height: 15px; }
+body.ov-sheet #ovMore, body.ov-sheet #ovClose {
+  display: block; flex: none; width: 36px; padding: 0; background: none; border: 0; cursor: pointer;
+  color: var(--accent2); font: 700 20px/1 sans-serif;
+}
+body.ov-sheet #ovClose { font-size: 24px; }
+@media (max-width: 599px) {
+  body.ov-sheet .tb-brand-text { display: none; }
+  body.ov-sheet .tb-tab > span { display: none; }
+  body.ov-sheet .tb-tab { padding: 0 12px; }
+}
+body.ov-sheet #ovMenu.open {
+  display: flex; flex-direction: column; position: fixed; top: calc(var(--ov-bar) + 4px); right: 6px; z-index: 40;
+  min-width: 170px; padding: 4px; border-radius: 12px; background: #0e1426; border: 1px solid rgba(76, 212, 242, .4);
+}
+body.ov-sheet #ovMenu button {
+  background: none; border: 0; border-radius: 8px; padding: 9px 10px; text-align: left; cursor: pointer;
+  color: var(--text); font: 600 12.5px/1.2 inherit; font-family: inherit;
+}
+body.ov-sheet #ovMenu button:active { background: rgba(76, 212, 242, .14); }
+
+/* Panel kategori = laci di atas peta, tertutup secara bawaan */
+body.ov-sheet #sideResizer, body.ov-sheet #sideMask, body.ov-sheet #sideClose { display: none !important; }
+body.ov-sheet #sidebar {
+  position: fixed !important; top: var(--ov-bar) !important; left: 0 !important; bottom: 0 !important; margin: 0 !important;
+  width: var(--ov-side) !important; height: auto !important; padding: 0 !important; z-index: 20 !important;
+  transform: translateX(-102%) !important; visibility: hidden !important; transition: transform .16s, visibility .16s;
+  overflow-y: auto; overflow-x: hidden; border-right: 1px solid rgba(76, 212, 242, .35);
+}
+body.ov-sheet.ov-side-open #sidebar { transform: none !important; visibility: visible !important; }
+/* Seluruh panel menggulir sebagai satu */
+body.ov-sheet #sidebar > * { flex-shrink: 0; }
+body.ov-sheet #sidebar .layer-list { flex: 0 0 auto; min-height: 0; max-height: none; overflow: visible; }
+body.ov-sheet #sidebar .side-head { display: none; }
+body.ov-sheet .side-tabs { padding: 6px 8px 0; gap: 6px; }
+body.ov-sheet .side-tab { padding: 6px 0; border-radius: 10px; }
+body.ov-sheet #exploreSearchWrap input, body.ov-sheet #matSearchWrap input { padding-top: 8px; padding-bottom: 8px; }
+body.ov-sheet .search-filter { top: 14px; }
+body.ov-sheet .cat-head { padding-top: 4px; }
+body.ov-sheet #ovHandle {
+  display: block; position: fixed; left: 0; top: calc(50% + var(--ov-bar) / 2); margin-top: -24px; z-index: 21;
+  width: 24px; height: 48px; padding: 0; border-radius: 0 10px 10px 0; cursor: pointer; transition: left .16s;
+  color: var(--accent); font: 700 22px/1 sans-serif; background: rgba(11, 16, 32, .94);
+  border: 1px solid rgba(76, 212, 242, .4); border-left: 0;
+}
+body.ov-sheet.ov-side-open #ovHandle { left: var(--ov-side); }
+
+/* Kanan: hanya zoom dan lokasi. Kanan bawah: persen zoom (ketuk = pas layar) */
+body.ov-sheet #btnLayers, body.ov-sheet #btnClean, body.ov-sheet #zoomFit, body.ov-sheet #progPill,
+body.ov-sheet #coordReadout, body.ov-sheet #btnSettings, body.ov-sheet #btnRotate { display: none !important; }
+body.ov-sheet #zoomControls { right: 8px; bottom: 50px; }
+body.ov-sheet #zoomControls button { width: 36px; height: 36px; }
+body.ov-sheet #zoomPct {
+  position: fixed; right: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 6px; height: 32px;
+  box-sizing: border-box; padding: 0 12px; font-size: 12px; cursor: pointer;
+}
+body.ov-sheet #zoomPct::before {
+  content: ""; width: 14px; height: 14px; background: currentColor;
+  -webkit-mask: var(--ico-home) center / contain no-repeat; mask: var(--ico-home) center / contain no-repeat;
+}
+/* Kiri bawah: hanya Suara */
+body.ov-sheet .bottom-bar { left: 8px !important; bottom: 8px !important; transform: none !important; padding: 2px !important; }
+
+/* Teks status hanya saat ada masalah (sedang mencari posisi); offline cukup titik di bar */
+body.ov-sheet #liveStatus.off, body.ov-sheet #liveStatus.on { display: none !important; }
+body.ov-sheet #liveStatus { top: calc(var(--ov-bar) + 6px) !important; bottom: auto !important; left: 50% !important; font-size: 11px; }

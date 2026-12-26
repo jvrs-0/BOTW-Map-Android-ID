@@ -123,7 +123,8 @@
       if (!p || typeof p.l !== 'number' || !h) return;
       var hr = h.getBoundingClientRect();
       var l = Math.round(Math.max(6, Math.min(p.l, hr.width - c.offsetWidth - 6)));
-      var t = Math.round(Math.max(6, Math.min(p.t, hr.height - c.offsetHeight - 6)));
+      var tb = $('topBar'), minT = (tb ? tb.offsetHeight : 0) + 6;
+      var t = Math.round(Math.max(minT, Math.min(p.t, hr.height - c.offsetHeight - 6)));
       if (c.style.left !== l + 'px' || c.style.top !== t + 'px' || c.dataset.manual !== '1') {
         c.style.left = l + 'px'; c.style.top = t + 'px';
         c.style.right = 'auto'; c.style.bottom = 'auto';

@@ -904,7 +904,7 @@ const UI = (() => {
   }
 
   /* ---------- 版本更新公告弹窗（每版首开自动弹一次，底部可随时回看） ---------- */
-  const APP_VERSION = '0.8.4';
+  const APP_VERSION = '0.9.0';
   const K_SEEN_VER = 'botwmap.seenVer.v1';
   const ANNOUNCEMENTS = [
     {
@@ -1036,6 +1036,20 @@ const UI = (() => {
   ];
   /* Catatan perubahan BOTW Map (APK): versi terbaru di atas. id = Indonesia, en = Inggris. */
   const APP_LOG = [
+    {
+      ver: "v0.9.0",
+      date: "2026-12-26",
+      id: [
+        "Overlay: dua bar atas dilebur jadi satu; × menutup lembar ke gelembung",
+        "Overlay: panel kategori tertutup secara bawaan, dibuka lewat tombol di tepi kiri",
+        "Overlay: kontrol peta diringkas; Minimap, Keyboard, FPS, dan Matikan overlay ada di menu ⋮"
+      ],
+      en: [
+        "Overlay: the two top bars are merged into one; × closes the sheet to the bubble",
+        "Overlay: the category panel is closed by default and opens from the left edge",
+        "Overlay: fewer map controls; Minimap, Keyboard, FPS and Turn off overlay are in the ⋮ menu"
+      ]
+    },
     {
       ver: "v0.8.4",
       date: "2026-12-26",
