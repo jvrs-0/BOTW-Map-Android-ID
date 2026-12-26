@@ -570,8 +570,8 @@ const UI = (() => {
       }
     }
     gBtn.addEventListener('click', () => {
-      const all = map.matIds.size === map.MATS.materials.length;
-      if (all) map.matIds.clear(); else map.MATS.materials.forEach((_, i) => map.matIds.add(i));
+      const all = map.matIds.size > 0;
+      if (all) { map.matIds.clear(); map.matSel = null; } else map.MATS.materials.forEach((_, i) => map.matIds.add(i));
       lrows.querySelectorAll('.mat-item').forEach(r => r.classList.toggle('on', !all));
       saveMatLayers(); updateLayerList(); map.draw();
     });
@@ -750,8 +750,8 @@ const UI = (() => {
         const total = map.MATS.materials.length;
         const on = map.matIds.size;
         mbtn.textContent = isEn
-          ? (on === total ? __L('Clear') : (on === 0 ? __L('Select') : (__L("Select (") + (on) + "/" + (total) + ")")))
-          : (on === total ? '清空本组' : (on === 0 ? '全选本组' : `全选（${on}/${total}）`));
+          ? (on === 0 ? __L('Select') : (__L('Clear') + ' (' + on + ')'))
+          : (on === 0 ? '全选本组' : `清空本组（${on}）`);
         mbtn.style.opacity = on === total ? '1' : '0.75';
       }
       for (const cat of MAT_GROUPS) {
