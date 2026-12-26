@@ -84,6 +84,19 @@
     var close = el('button', 'ovClose', bar, '\u00D7');
     var menu = el('div', 'ovMenu', area);
     var handle = el('button', 'ovHandle', area);
+    var grip = el('div', 'ovGrip', area);
+
+    /* Geser lewat bar atas (bagian judul), ubah ukuran lewat pojok kanan bawah */
+    function startDrag(kind) {
+      return function (e) {
+        if (!N || !N.drag || (e.target.closest && e.target.closest('#onlinePill2'))) return;
+        menu.classList.remove('open');
+        N.drag(kind);
+      };
+    }
+    var brand = bar.querySelector('.tb-brand');
+    if (brand) brand.addEventListener('pointerdown', startDrag(1));
+    grip.addEventListener('pointerdown', startDrag(2));
 
     function drawer(open) {
       body.classList.toggle('ov-side-open', open);

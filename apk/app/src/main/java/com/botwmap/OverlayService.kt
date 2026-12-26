@@ -74,6 +74,8 @@ class OverlayService : Service() {
     private lateinit var unlockLp: WindowManager.LayoutParams
     private val corners = ArrayList<View>()
     private var header: View? = null
+    // Geser (1) atau ubah ukuran (2) lembar, dimulai dari halaman
+    private var dragMode = 0
     internal var fileCb: ValueCallback<Array<Uri>>? = null
     private val prefs by lazy { getSharedPreferences("ov", Context.MODE_PRIVATE) }
 
@@ -245,6 +247,7 @@ class OverlayService : Service() {
             }
         }
         web = w
+        watchSheetDrag(w)
 
         // Bar cadangan: hanya terlihat bila halaman gagal dimuat (normalnya diganti bar di halaman)
         val head = LinearLayout(ui)
@@ -275,8 +278,6 @@ class OverlayService : Service() {
         p.addView(sb, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         panel = p
         panelLp = newLp(dp(300), dp(200), false)
-        panelLp.x = prefs.getInt("px", -1)
-        panelLp.y = prefs.getInt("py", dp(8))
 
         buildMini()
 
@@ -445,10 +446,13 @@ class OverlayService : Service() {
             }
             placeUnlock()
         } else {
-            panelLp.width = (sw * 0.94f).toInt()
-            panelLp.height = (sh * 0.90f).toInt()
-            panelLp.x = (sw - panelLp.width) / 2
-            panelLp.y = (sh - panelLp.height) / 2
+            // Ukuran dan posisi diingat terpisah untuk landscape dan portrait
+            val k = if (sw > sh) "L" else "P"
+            panelLp.width = prefs.getInt("pw$k", (sw * 0.94f).toInt()).coerceIn(minOf(dp(SHEET_MIN_W), sw), sw)
+            panelLp.height = prefs.getInt("ph$k", (sh * 0.90f).toInt()).coerceIn(minOf(dp(SHEET_MIN_H), sh), sh)
+            panelLp.x = prefs.getInt("px$k", (sw - panelLp.width) / 2)
+            panelLp.y = prefs.getInt("py$k", (sh - panelLp.height) / 2)
+            clamp(panelLp, panelLp.width, panelLp.height)
             val p = panel
             if (panelShown && p != null) {
                 try { wm.updateViewLayout(p, panelLp) } catch (e: Exception) { }
@@ -549,10 +553,63 @@ class OverlayService : Service() {
         }
     }
 
+    /**
+     * Halaman hanya memberi tanda "mulai geser/ubah ukuran"; gerakannya dihitung di sini dari koordinat
+     * layar (rawX/rawY), karena koordinat di dalam halaman ikut bergeser saat jendelanya dipindah.
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun watchSheetDrag(w: WebView) {
+        var sx = 0f
+        var sy = 0f
+        var ox = 0
+        var oy = 0
+        var ow = 0
+        var oh = 0
+        var cancelled = false
+        w.setOnTouchListener { _, e ->
+            if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+                dragMode = 0
+                cancelled = false
+                sx = e.rawX; sy = e.rawY
+                ox = panelLp.x; oy = panelLp.y; ow = panelLp.width; oh = panelLp.height
+            }
+            val p = panel
+            if (dragMode == 0 || mode != 2 || p == null) return@setOnTouchListener false
+            if (!cancelled) {
+                // Akhiri sentuhan di halaman supaya tidak ikut menggulir atau terklik
+                cancelled = true
+                val c = MotionEvent.obtain(e)
+                c.action = MotionEvent.ACTION_CANCEL
+                w.onTouchEvent(c)
+                c.recycle()
+            }
+            val dx = (e.rawX - sx).toInt()
+            val dy = (e.rawY - sy).toInt()
+            val (sw, sh) = screenSize()
+            if (dragMode == 1) {
+                panelLp.x = ox + dx
+                panelLp.y = oy + dy
+                clamp(panelLp, panelLp.width, panelLp.height)
+            } else {
+                panelLp.width = (ow + dx).coerceIn(minOf(dp(SHEET_MIN_W), sw - ox), maxOf(1, sw - ox))
+                panelLp.height = (oh + dy).coerceIn(minOf(dp(SHEET_MIN_H), sh - oy), maxOf(1, sh - oy))
+            }
+            try { wm.updateViewLayout(p, panelLp) } catch (ex: Exception) { }
+            if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) {
+                val k = if (sw > sh) "L" else "P"
+                prefs.edit().putInt("px$k", panelLp.x).putInt("py$k", panelLp.y)
+                    .putInt("pw$k", panelLp.width).putInt("ph$k", panelLp.height).apply()
+                dragMode = 0
+            }
+            true
+        }
+    }
+
     /** Dipanggil dari JS (thread khusus WebView), jadi aksi tampilan dipindah ke thread UI lewat post. */
     inner class OvBridge {
         private fun onUi(f: () -> Unit) { web?.post { if (web != null) f() } }
 
+        @JavascriptInterface fun drag(kind: Int) = onUi { dragMode = kind }
         @JavascriptInterface fun ready() = onUi { header?.visibility = View.GONE }
         @JavascriptInterface fun close() = onUi { collapse() }
         @JavascriptInterface fun mini() = onUi { showMini() }
@@ -665,6 +722,8 @@ class OverlayService : Service() {
         private const val CHANNEL = "overlay"
         private const val NOTIF_ID = 8766
         private const val BUBBLE_DP = 52
+        private const val SHEET_MIN_W = 320
+        private const val SHEET_MIN_H = 220
         private const val CORNER_DP = 30
         private val SIZE_DIA_DP = intArrayOf(150, 200, 260)
         private const val APP_URL = "http://127.0.0.1:8766/app/index.html?follow=1&ov=1"

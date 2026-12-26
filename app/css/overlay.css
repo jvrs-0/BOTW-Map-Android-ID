@@ -24,7 +24,7 @@ body.ov-sheet #sidebar, body.ov-sheet #sidebar .layer-list {
 /* =====================================================================
    v0.9.0: lembar penuh. Hanya berlaku di overlay (body.ov-sheet).
    ===================================================================== */
-#ovHandle, #ovMenu, #ovClose, #ovMore { display: none; }
+#ovHandle, #ovMenu, #ovClose, #ovMore, #ovGrip { display: none; }
 body.ov-sheet { --ov-bar: 36px; --ov-side: min(260px, 78vw); }
 
 /* Satu bar ramping, juga di lebar portrait */
@@ -33,7 +33,7 @@ body.ov-sheet #topBar {
   box-sizing: border-box; padding: 0 2px 0 10px; gap: 0; align-items: stretch; justify-content: flex-end; overflow: hidden;
   background: rgba(11, 16, 32, .96); border-bottom: 1px solid rgba(76, 212, 242, .28);
 }
-body.ov-sheet .tb-brand { display: flex; align-items: center; gap: 7px; margin-right: auto; min-width: 0; overflow: hidden; }
+body.ov-sheet .tb-brand { display: flex; flex: 1 1 auto; align-items: center; gap: 7px; min-width: 24px; overflow: hidden; touch-action: none; }
 body.ov-sheet .tb-brand .brand-logo { flex: 0 0 22px; width: 22px; height: 22px; color: var(--accent); }
 body.ov-sheet .tb-brand-text b { font-size: 14px; white-space: nowrap; color: var(--gold); font-variant: small-caps; }
 body.ov-sheet .tb-brand-text span { display: none; }
@@ -111,3 +111,11 @@ body.ov-sheet .bottom-bar { left: 8px !important; bottom: 8px !important; transf
 /* Teks status hanya saat ada masalah (sedang mencari posisi); offline cukup titik di bar */
 body.ov-sheet #liveStatus.off, body.ov-sheet #liveStatus.on { display: none !important; }
 body.ov-sheet #liveStatus { top: calc(var(--ov-bar) + 6px) !important; bottom: auto !important; left: 50% !important; font-size: 11px; }
+
+/* v0.10.0: pegangan ubah ukuran lembar */
+body.ov-sheet #ovGrip {
+  display: block; position: fixed; right: 0; bottom: 0; width: 26px; height: 26px; z-index: 30; touch-action: none;
+  background: linear-gradient(135deg, transparent 50%, var(--accent) 50%, var(--accent) 58%, transparent 58%,
+    transparent 68%, var(--accent) 68%, var(--accent) 76%, transparent 76%);
+}
+body.ov-sheet #zoomPct { right: 26px; }

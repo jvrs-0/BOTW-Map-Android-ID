@@ -904,7 +904,7 @@ const UI = (() => {
   }
 
   /* ---------- 版本更新公告弹窗（每版首开自动弹一次，底部可随时回看） ---------- */
-  const APP_VERSION = '0.9.0';
+  const APP_VERSION = '0.10.0';
   const K_SEEN_VER = 'botwmap.seenVer.v1';
   const ANNOUNCEMENTS = [
     {
@@ -1036,6 +1036,22 @@ const UI = (() => {
   ];
   /* Catatan perubahan BOTW Map (APK): versi terbaru di atas. id = Indonesia, en = Inggris. */
   const APP_LOG = [
+    {
+      ver: "v0.10.0",
+      date: "2026-12-26",
+      id: [
+        "Tampilan baru di aplikasi (landscape dan portrait): satu bar bulat, panel kategori dengan pegangan lipat, kontrol peta dikelompokkan, pil Suara dan Progres",
+        "Tombol putar layar pindah ke bar atas",
+        "Overlay: lembar bisa digeser lewat bar atas dan diubah ukurannya dari pojok kanan bawah",
+        "Perbaikan: Pengaturan lanjutan bisa digulir di layar pendek"
+      ],
+      en: [
+        "New app layout (landscape and portrait): one rounded bar, a category panel with a fold handle, grouped map controls, a Voice and Progress pill",
+        "The rotate button moved to the top bar",
+        "Overlay: the sheet can be dragged by the top bar and resized from the bottom right corner",
+        "Fix: Advanced settings can be scrolled on short screens"
+      ]
+    },
     {
       ver: "v0.9.0",
       date: "2026-12-26",

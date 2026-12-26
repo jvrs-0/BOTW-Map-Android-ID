@@ -4,7 +4,7 @@
    gepeng/mengecil setelah menu diketuk atau jendela berubah. Mesin peta tidak diubah. */
 (function () {
   'use strict';
-  var KEY = 'botw.sideW', MIN = 240, DEF = 320;
+  var KEY = 'botw.sideW', MIN = 240, DEF = 250;
   var root = document.documentElement;
   var side = document.getElementById('sidebar');
   var area = document.getElementById('mapArea');
@@ -23,7 +23,7 @@
   /* Bandingkan buffer canvas dengan kotak tampilnya; _resize() hanya bila beda. */
   function syncMap() {
     try {
-      var m = (typeof map !== 'undefined') ? map : window.map;
+      var m = window.__botwMap;
       if (!m || typeof m._resize !== 'function' || !m.canvas) return;
       var c = m.canvas, r = c.getBoundingClientRect();
       if (r.width < 2 || r.height < 2) return;

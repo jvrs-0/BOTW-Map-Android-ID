@@ -1,0 +1,128 @@
+/* ui-layout.css (v0.10.0): tata letak desain baru untuk aplikasi utama (body.app-ui).
+   Overlay (?ov=1) punya aturannya sendiri di overlay.css. */
+#layoutHandle { display: none; }
+body.app-ui { --bar-h: 42px; --gap: 6px; --bar-bottom: calc(var(--bar-h) + var(--gap) * 2 + var(--safe-t)); }
+
+/* ---------- Satu bar bulat, di semua lebar ---------- */
+body.app-ui #topBar {
+  display: flex; position: fixed; z-index: 24; box-sizing: border-box; overflow: hidden;
+  top: calc(var(--gap) + var(--safe-t)); left: calc(var(--gap) + var(--safe-l)); right: calc(var(--gap) + var(--safe-r));
+  height: var(--bar-h); padding: 0 6px 0 12px; gap: 2px; align-items: stretch; justify-content: flex-end;
+  background: rgba(11, 16, 32, .95); border: 1px solid rgba(76, 212, 242, .3); border-radius: 16px;
+}
+body.app-ui .tb-brand { display: flex; align-items: center; gap: 9px; margin-right: auto; min-width: 0; overflow: hidden; }
+body.app-ui .tb-brand .brand-logo { flex: 0 0 28px; width: 28px; height: 28px; color: var(--accent); }
+body.app-ui .tb-brand-text b { font: 700 18px/1.1 Cinzel, "Trajan Pro", Georgia, serif; font-variant: small-caps; color: var(--gold); white-space: nowrap; }
+body.app-ui .tb-brand-text span { display: none; }
+body.app-ui #onlinePill2 { cursor: pointer; }
+body.app-ui .tb-tab {
+  display: flex; align-items: center; gap: 7px; padding: 0 12px; margin: 0; background: none; border: 0;
+  border-bottom: 3px solid transparent; color: var(--text-dim); font-size: 13px; font-weight: 600; font-family: inherit;
+  white-space: nowrap; cursor: pointer;
+}
+body.app-ui .tb-tab.active, body.app-ui .tb-tab.press { color: var(--accent); border-bottom-color: var(--accent); }
+body.app-ui #topBar #btnRotate {
+  flex: none; align-self: center; display: flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; padding: 0; margin-left: 4px; background: none; border: 0; color: var(--accent2);
+}
+body.app-ui #topBar #btnRotate[hidden] { display: none; }
+body.app-ui #topBar #btnRotate .ico {
+  display: inline-block; width: 18px; height: 18px; font-size: 0; background: currentColor;
+  -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat;
+}
+@media (max-width: 760px) {
+  body.app-ui .tb-brand-text, body.app-ui .tb-tab > span { display: none; }
+  body.app-ui .tb-tab { padding: 0 11px; }
+}
+
+/* ---------- Panel kategori: kartu bulat di bawah bar ---------- */
+body.app-ui #sidebar {
+  margin-top: var(--bar-bottom); margin-bottom: var(--gap); padding-top: 0;
+  height: calc(100vh - var(--bar-bottom) - var(--gap)); height: calc(100dvh - var(--bar-bottom) - var(--gap));
+  border: 1px solid rgba(76, 212, 242, .28); border-radius: 16px; box-sizing: border-box; overflow-x: hidden; overflow-y: auto;
+}
+body.app-ui #sidebar .side-head { display: none; }
+body.app-ui #sidebar > * { flex-shrink: 0; }
+body.app-ui #sidebar .layer-list { flex: 0 0 auto; min-height: 0; max-height: none; overflow: visible; }
+body.app-ui .side-tabs { padding: 8px 8px 0; }
+body.app-ui .side-tab { padding: 7px 0; }
+body.app-ui #exploreSearchWrap input, body.app-ui #matSearchWrap input { padding-top: 8px; padding-bottom: 8px; }
+body.app-ui .search-filter { top: 14px; }
+body.app-ui .cat-head { padding: 6px 10px 2px; min-height: 26px; }
+body.app-ui .cat-head .layer-actions { margin-left: auto; padding: 0; gap: 4px; flex-wrap: nowrap; letter-spacing: 0; text-transform: none; }
+body.app-ui .cat-head .layer-actions .mini { flex: none; padding: 3px 7px; font-size: 10.5px; white-space: nowrap; }
+body.app-ui .cat-head #btnHideMark, body.app-ui .cat-head #layerCount { display: none; } /* tombol filter di pencarian sudah melakukannya */
+@media (min-width: 761px) {
+  body.app-ui #sidebar:not(.collapsed) { margin-left: var(--gap); }
+  body.app-ui #sidebar.collapsed { margin-left: calc(-1 * var(--side-w, 320px)); }
+  body.app-ui #sideResizer { margin-top: var(--bar-bottom); }
+  body.app-ui #sideResizer::before, body.app-ui #sideResizer::after { display: none; }
+}
+@media (max-width: 760px) {
+  body.app-ui #sidebar { top: 0; left: var(--gap); bottom: auto; width: min(280px, 82vw); }
+  body.app-ui #sidebar:not(.open) { transform: translateX(-110%); visibility: hidden; }
+  body.app-ui #sidebar.open { transform: none; visibility: visible; }
+  body.app-ui #sideClose { display: none; }
+}
+
+/* Pegangan lipat di tepi panel */
+body.app-ui #layoutHandle {
+  display: block; position: fixed; z-index: 31; width: 22px; height: 48px; margin-top: -24px; padding: 0; cursor: pointer;
+  top: calc(50% + var(--bar-bottom) / 2); color: var(--accent); font: 700 20px/1 sans-serif;
+  background: rgba(11, 16, 32, .96); border: 1px solid rgba(76, 212, 242, .45); border-radius: 0 10px 10px 0;
+}
+
+/* ---------- Kontrol kanan: Layer, zoom, rumah+lokasi, mata ---------- */
+body.app-ui #zoomControls { right: calc(8px + var(--safe-r)); bottom: 48px; gap: 0; align-items: stretch; width: 46px; }
+body.app-ui #zoomControls button { width: 46px; height: 34px; margin: 0; }
+body.app-ui #zoomControls #btnLayers { height: 46px; margin-bottom: 6px; border-radius: 12px; }
+body.app-ui #zoomControls #btnLayers::before { top: 6px; margin-top: 0; width: 18px; height: 18px; margin-left: -9px; }
+body.app-ui #zoomControls #btnLayers::after { content: "Layer"; position: absolute; left: 0; right: 0; bottom: 5px; font-size: 11px; font-weight: 600; }
+body.app-ui #zoomControls #zoomIn, body.app-ui #zoomControls #zoomFit { border-radius: 12px 12px 0 0; border-bottom: 0; }
+body.app-ui #zoomControls #zoomOut, body.app-ui #zoomControls #btnFollow { border-radius: 0 0 12px 12px; margin-bottom: 6px; }
+body.app-ui #zoomControls #btnClean { border-radius: 12px; }
+body.app-ui #zoomPct {
+  position: fixed; right: calc(8px + var(--safe-r)); bottom: 8px; display: inline-flex; align-items: center; gap: 7px;
+  height: 34px; box-sizing: border-box; padding: 0 13px; font-size: 13px; cursor: pointer;
+}
+body.app-ui #zoomPct::before {
+  content: ""; width: 14px; height: 14px; background: currentColor;
+  -webkit-mask: var(--ico-home) center / contain no-repeat; mask: var(--ico-home) center / contain no-repeat;
+}
+
+/* ---------- Pil kiri bawah: Suara | Progres ---------- */
+body.app-ui .bottom-bar { left: 14px !important; bottom: 8px !important; transform: none !important; align-items: center; padding: 2px 4px; }
+body.app-ui .bottom-bar #btnSettings { display: none; }
+body.app-ui .bottom-bar #progPill {
+  position: static; height: 30px; border: 0; border-left: 1px solid var(--border); border-radius: 0; background: none; padding: 0 10px; white-space: nowrap;
+}
+body.app-ui #progPill b::before { content: "Progres "; }
+html[lang^="en"] body.app-ui #progPill b::before { content: "Progress "; }
+
+/* Status hanya saat ada masalah; offline/online cukup pil di bar */
+body.app-ui #liveStatus.off, body.app-ui #liveStatus.on { display: none !important; }
+body.app-ui #liveStatus { top: calc(var(--bar-bottom) + 2px) !important; bottom: auto !important; }
+
+body.app-ui.clean-mode #layoutHandle, body.app-ui.clean-mode #topBar { display: none !important; }
+
+/* ---------- Perbaikan: dialog di layar pendek (aplikasi dan overlay) ---------- */
+@media (max-height: 600px) and (min-width: 560px) {
+  .adv-overlay { padding: 6px; }
+  .adv-dialog {
+    display: grid; grid-template-columns: 40% minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "head head" "prev body" "foot foot"; width: 720px; max-width: 100%; height: 100%; max-height: 100%;
+  }
+  .adv-head { grid-area: head; padding: 6px 12px; }
+  .adv-preview-bar { grid-area: prev; padding: 8px; min-height: 0; border-bottom: 0; align-items: flex-start; }
+  .adv-body { grid-area: body; padding: 8px 10px; min-height: 0; }
+  .adv-foot { grid-area: foot; padding: 6px 12px; }
+}
+@media (max-height: 600px) and (max-width: 559px) {
+  .adv-overlay { padding: 6px; }
+  .adv-dialog { display: block; max-height: 100%; overflow-y: auto; }
+  .adv-body { overflow: visible; }
+}
+#settingsBox, #voiceBox { max-height: calc(100vh - 62px); max-height: calc(100dvh - 62px); overflow-y: auto; }
+/* Panel Progres ikut gulir panel, tanpa gulir di dalam gulir */
+body.app-ui #statsCollapse .stats-body { max-height: none; overflow: visible; }
+body.app-ui .cat-head { flex-wrap: wrap; row-gap: 4px; }
