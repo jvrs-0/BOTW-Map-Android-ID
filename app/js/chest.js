@@ -312,12 +312,32 @@
   };
 
   /* 对外：装备完成态标记时会调 markPoints 同步宝箱完成 */
-  /* V1.6.6：全开 / 全关宝箱三子类（供图层面板「全选 / 清空」联动调用） */
+  function isMasterMode() {
+    return !!(window.EnemyTiers && window.EnemyTiers.isMasterMode && window.EnemyTiers.isMasterMode());
+  }
+
+  function syncMode(master) {
+    var on = (typeof master === 'boolean') ? master : isMasterMode();
+    var r = document.querySelector('#layerList .lrow[data-cat="chest_hard"]');
+    if (r) r.style.display = on ? '' : 'none';
+    if (window.__syncLayerBtns) window.__syncLayerBtns();
+    if (window.UI && typeof window.UI.updateLayerList === 'function') window.UI.updateLayerList();
+    drawExt();
+  }
+
+  /* V1.6.6：全开 / 全关宝箱子类（供图层面板「全选 / 清空」联动调用；普通模式跳过大师宝箱） */
   function setAllChest(on) {
-    SUB_ORDER.forEach(function (s) { cLayers[s] = !!on; });
+    var master = isMasterMode();
+    SUB_ORDER.forEach(function (s) {
+      if (s === 'hard' && !master && on) return;
+      cLayers[s] = !!on;
+    });
     try { localStorage.setItem(K_LAYERS, JSON.stringify(cLayers)); } catch (e) {}
     var w = document.getElementById('layerList');
-    if (w) w.querySelectorAll('.lrow[data-cat^="chest_"]').forEach(function (r) { r.classList.toggle('on', !!on); });
+    if (w) w.querySelectorAll('.lrow[data-cat^="chest_"]').forEach(function (r) {
+      if (r.dataset.cat === 'chest_hard' && !master && on) return;
+      r.classList.toggle('on', !!on);
+    });
     drawExt();
     if (!window._botwApplyingUiPrefs) try { window.dispatchEvent(new CustomEvent('botw-ui-prefs-changed')); } catch (e) {}
   }
@@ -336,6 +356,7 @@
   window.ChestPanel = {
     setAll: setAllChest,
     ensureSubOn: ensureSubOn,
+    syncMode: syncMode,
     getLayers: function () { return Object.assign({}, cLayers); },
     applyLayers: function (obj) {
       if (!obj || typeof obj !== 'object') return;
@@ -440,6 +461,7 @@
       var r = document.createElement('div');
       r.className = 'lrow' + (cLayers[sub] ? ' on' : '');
       r.dataset.cat = 'chest_' + sub;
+      if (sub === 'hard' && !isMasterMode()) r.style.display = 'none';
       var iconHtml = '<img class="lg-ic" src="' + CHEST_ICON[sub] + '" alt="" loading="lazy">';
       var sname = getSubName(sub);
       r.innerHTML =
@@ -473,7 +495,11 @@
     var scale = map.view.scale;
     var size = window.CardLayout.markerSize(scale);   /* V1.6.2：随缩放自适应，最大 36px */
     var any = false;
-    SUB_ORDER.forEach(function (sub) { if (cLayers[sub]) any = true; });
+    var master = isMasterMode();
+    SUB_ORDER.forEach(function (sub) {
+      if (sub === 'hard' && !master) return;
+      if (cLayers[sub]) any = true;
+    });
     if (!any) return;
 
     var pad = 60;
@@ -481,6 +507,7 @@
     var x1 = Math.min(map.MW, (map.w + pad - map.view.x) / scale), y1 = Math.min(map.MH, (map.h + pad - map.view.y) / scale);
 
     SUB_ORDER.forEach(function (sub) {
+      if (sub === 'hard' && !master) return;
       if (!cLayers[sub]) return;
       var list = SUB[sub], color = SUB_COLOR[sub];
       var img = chestImgs[sub];
@@ -528,7 +555,9 @@
     if (!map) return null;
     var tol = (window.CardLayout.markerSize(map.view.scale) / 2 + 4) / map.view.scale;
     var best = null, bd = 1e18;
+    var master = isMasterMode();
     SUB_ORDER.forEach(function (sub) {
+      if (sub === 'hard' && !master) return;
       if (!cLayers[sub]) return;
       var list = SUB[sub];
       for (var i = 0; i < list.length; i++) {
@@ -687,13 +716,13 @@
       h += '<div class="tk-kv" style="align-items:flex-start"><span class="tk-k">' + (isEn ? __L('Weapon Tier') : '升级档位') + '</span><span class="tk-v" style="display:flex;flex-direction:column;gap:1px">' + scaleRows + '</span></div>';
     }
 
-    /* 坐标（X · Z · 高度 Y） */
+    /* 坐标（X · Z · Y） */
     var gx = Math.round((p[0] - 12000) / 2), gz = Math.round((p[1] - 10000) / 2);
     var gyH = (window.BOTW_HEIGHTS && window.BOTW_HEIGHTS.lookup) ? window.BOTW_HEIGHTS.lookup(null, p) : null;
     if (gyH == null && trgInfo && trgInfo.y != null) gyH = Math.round(trgInfo.y);
     var tCoord = window.I18N ? window.I18N.t('card.coord', '坐标') : '坐标';
-    var hText = (gyH != null) ? (' · ' + (isEn ? __L('Height ') : '高度 ') + gyH) : '';
-    h += '<div class="tk-kv tk-kv-coord"><span class="tk-k">' + esc(tCoord) + '</span><span class="tk-v fd-num"><a href="#" class="co-link" id="chCoordLocate" title="' + (isEn ? __L('Click to locate') : '点击定位') + '">X ' + gx + ' · Z ' + gz + hText + '</a></span></div>';
+    var coordTxt = window.fmtCoord ? window.fmtCoord(gx, gz, gyH) : ('X ' + gx + ' · Z ' + gz + (gyH != null ? ' · Y ' + gyH : ''));
+    h += '<div class="tk-kv tk-kv-coord"><span class="tk-k">' + esc(tCoord) + '</span><span class="tk-v fd-num"><a href="#" class="co-link" id="chCoordLocate" title="' + (isEn ? __L('Click to locate') : '点击定位') + '">' + coordTxt + '</a></span></div>';
 
     /* 触发型宝箱 / 不可达 Bug 宝箱：获取方式说明 */
     var how = triggerHow(p);

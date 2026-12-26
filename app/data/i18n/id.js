@@ -395,3 +395,21 @@ window.BOTW_I18N.id = {
   "map.collectMode": "🧭 Mode koleksi ·",
   "map.mirrorQrAlt": "Kode QR mirror ponsel"
 };
+
+Object.assign(window.BOTW_I18N.id, {
+  "save.helpTip": "Bantuan & Tanya Jawab",
+  "help.title": "Bantuan · Tanya Jawab",
+  "help.q1": "📂 Sinkron Save & Progres",
+  "help.a1_1": "Buka <b>xnavi</b> untuk mendeteksi save dan menyinkronkan progres otomatis, atau klik \"Muat Save\" untuk memilih <code>game_data.sav</code> sendiri (diproses lokal, tidak diunggah).",
+  "help.q4": "❓ Pemecahan Masalah",
+  "help.a4_1": "<b>Peta offline hitam / petak hilang?</b> Klik \"Download & Install\" di xnavi untuk petak offline, atau pakai <code>botw.yalin.site</code> secara online.",
+  "help.a4_2": "<b>\"Layanan lokal tidak terdeteksi\" / tidak ada titik merah?</b> Biarkan xnavi terbuka, lalu: ① klik ikon gembok dan izinkan <b>Jaringan Lokal / Aplikasi di Perangkat</b>; ② kecualikan <code>127.0.0.1;localhost;192.168.*</code> di proxy/VPN; ③ izinkan xnavi di antivirus/firewall.",
+  "help.a4_3": "<b>Mirror di HP tidak tersambung?</b> Pakai <b>WiFi yang sama</b> dan buka IP LAN dari log xnavi (<code>http://192.168.x.x:8766/botw/</code>), jangan <code>127.0.0.1</code>; coba <code>https://</code> bila HTTP diblokir.",
+  "help.a4_4": "<b>Save tidak terdeteksi / Master Mode?</b> Pilih <code>game_data.sav</code> (bukan <code>caption/option.sav</code>). Slot normal: <code>0–5</code>; Master Mode: <code>6–7</code>. Simpan sekali di dalam game dulu.",
+  "settings.extra.dragonDrops": "Jatuhan Naga",
+  "quest.unmarkedWithFlag": "Status: Belum ditandai (ikut save, atau tandai manual)",
+  "voice.customImport": "＋ Impor Suara",
+  "voice.customDel": "Hapus paket suara ini",
+  "voice.customUnsupported": "Browser ini tidak mendukung impor paket suara ZIP",
+  "voice.autoplayHint": "Suara otomatis diblokir — ketuk peta di mana saja"
+});
