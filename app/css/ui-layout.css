@@ -126,3 +126,14 @@ body.app-ui.clean-mode #layoutHandle, body.app-ui.clean-mode #topBar { display: 
 /* Panel Progres ikut gulir panel, tanpa gulir di dalam gulir */
 body.app-ui #statsCollapse .stats-body { max-height: none; overflow: visible; }
 body.app-ui .cat-head { flex-wrap: wrap; row-gap: 4px; }
+
+/* ---------- v0.10.1: notch. Peta, bar, dan panel sampai ke tepi layar; hanya isinya yang menghindari kamera ---------- */
+@media (min-width: 761px) {
+  body.app-ui #app { padding-left: 0; padding-right: 0; }
+  body.app-ui #topBar { left: var(--gap); right: var(--gap); padding-left: calc(12px + var(--safe-l)); padding-right: calc(6px + var(--safe-r)); }
+  body.app-ui #sidebar { padding-left: var(--safe-l); width: calc(var(--side-w, 320px) + var(--safe-l)); flex-basis: calc(var(--side-w, 320px) + var(--safe-l)); }
+  body.app-ui #sidebar.collapsed { margin-left: calc(-1 * (var(--side-w, 320px) + var(--safe-l))); }
+  /* Panel terlipat: pegangan dan pil bawah tetap di samping kamera */
+  body.app-ui.sidebar-collapsed #layoutHandle { margin-left: var(--safe-l); }
+  body.app-ui.sidebar-collapsed .bottom-bar { left: calc(14px + var(--safe-l)) !important; }
+}

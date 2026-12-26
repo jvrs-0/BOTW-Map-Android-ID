@@ -904,7 +904,7 @@ const UI = (() => {
   }
 
   /* ---------- 版本更新公告弹窗（每版首开自动弹一次，底部可随时回看） ---------- */
-  const APP_VERSION = '0.10.0';
+  const APP_VERSION = '0.10.1';
   const K_SEEN_VER = 'botwmap.seenVer.v1';
   const ANNOUNCEMENTS = [
     {
@@ -1036,6 +1036,12 @@ const UI = (() => {
   ];
   /* Catatan perubahan BOTW Map (APK): versi terbaru di atas. id = Indonesia, en = Inggris. */
   const APP_LOG = [
+    {
+      ver: "v0.10.1",
+      date: "2026-12-26",
+      id: ["Landscape dan overlay sekarang sampai ke area notch"],
+      en: ["Landscape and the overlay now reach into the notch area"]
+    },
     {
       ver: "v0.10.0",
       date: "2026-12-26",

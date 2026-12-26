@@ -13,7 +13,11 @@
   function maxW() { return Math.max(MIN, Math.min(560, Math.round(window.innerWidth * 0.6))); }
   function clamp(w) { return Math.max(MIN, Math.min(maxW(), w)); }
   function setW(w) { root.style.setProperty('--side-w', clamp(w) + 'px'); }
-  function curW() { return side.getBoundingClientRect().width || DEF; }
+  function curW() {
+    /* tanpa padding notch: --side-w hanya lebar isi panel */
+    var w = side.getBoundingClientRect().width - (parseFloat(getComputedStyle(side).paddingLeft) || 0);
+    return w > 0 ? w : DEF;
+  }
   function load() {
     try { var v = parseInt(localStorage.getItem(KEY), 10); return isNaN(v) ? DEF : v; }
     catch (e) { return DEF; }
