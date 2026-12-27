@@ -35,8 +35,7 @@ class Poller(private val context: Context, private val map: MapView) {
             if (j.optString("status") != "ready" || p.isNull("x") || p.isNull("z")) return
             val x = p.getDouble("x").toFloat()
             val z = p.getDouble("z").toFloat()
-            val heading = if (p.isNull("headingDegrees")) null else p.getDouble("headingDegrees").toFloat()
-            map.post { map.setLink(x * 2 + 12000, z * 2 + 10000, heading) }
+            map.post { map.setLink(x * 2 + 12000, z * 2 + 10000) }
         } catch (e: Exception) {
             // Recomp tidak di depan atau token salah: posisi terakhir dipertahankan
         }

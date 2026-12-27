@@ -13,6 +13,8 @@ import org.json.JSONObject
 import java.io.FileInputStream
 import java.nio.ByteBuffer
 import java.util.concurrent.Executors
+import kotlin.math.atan2
+import kotlin.math.hypot
 import kotlin.math.log2
 import kotlin.math.roundToInt
 
@@ -33,6 +35,7 @@ class MapView(context: Context) : View(context) {
     private var showMarkers = true
     private var link: PointF? = null
     private var heading: Float? = null
+    private var anchor: PointF? = null
 
     private val scroller = OverScroller(context)
     private val io = Executors.newFixedThreadPool(3)
@@ -118,9 +121,19 @@ class MapView(context: Context) : View(context) {
     fun zoomBy(factor: Float) = zoomAt(factor, width / 2f, height / 2f)
     fun toggleMarkers() { showMarkers = !showMarkers; invalidate() }
     fun followLink() { follow = true; center(); invalidate() }
-    fun setLink(x: Float, y: Float, h: Float?) {
+    fun setLink(x: Float, y: Float) {
         link = PointF(x, y)
-        if (h != null) heading = h
+        // arah dari gerakan, sama seperti live.js: 0 = timur, searah jarum jam
+        val a = anchor
+        if (a == null) anchor = PointF(x, y)
+        else {
+            val d = hypot(x - a.x, y - a.y)
+            if (d >= 2f) {
+                // lompatan besar (teleport) tidak mengubah arah
+                if (d <= 120f) heading = Math.toDegrees(atan2(y - a.y, x - a.x).toDouble()).toFloat()
+                anchor = PointF(x, y)
+            }
+        }
         if (follow) center()
         invalidate()
     }
@@ -132,7 +145,13 @@ class MapView(context: Context) : View(context) {
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        if (!follow) fit() else center()
+        if (follow) center()
+        else if (oldw == 0 || oldh == 0) fit()
+        else {
+            // ukuran berubah: zoom tetap, titik tengah tetap di tengah
+            ox += (w - oldw) / 2f
+            oy += (h - oldh) / 2f
+        }
     }
 
     /** Untuk overlay: langsung dekat dan mengikuti Link. */
@@ -260,9 +279,15 @@ class MapView(context: Context) : View(context) {
         val sx = ox + p.x * scale
         val sy = oy + p.y * scale
         val r = 12 * dp
-        c.save()
-        c.rotate(heading ?: 0f, sx, sy)
         paint.color = Color.parseColor("#4DE1FF")
+        val h = heading
+        if (h == null) {
+            // belum bergerak: arah belum diketahui
+            c.drawCircle(sx, sy, r * 0.6f, paint)
+            return
+        }
+        c.save()
+        c.rotate(h + 90f, sx, sy) // panah digambar menghadap atas
         c.drawPath(Path().apply {
             moveTo(sx, sy - r)
             lineTo(sx + r * 0.7f, sy + r)
