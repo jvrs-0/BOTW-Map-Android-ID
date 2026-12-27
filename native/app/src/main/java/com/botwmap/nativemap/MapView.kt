@@ -8,6 +8,7 @@ import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
+import android.widget.OverScroller
 import org.json.JSONObject
 import java.io.FileInputStream
 import java.nio.ByteBuffer
@@ -33,6 +34,7 @@ class MapView(context: Context) : View(context) {
     private var link: PointF? = null
     private var heading: Float? = null
 
+    private val scroller = OverScroller(context)
     private val io = Executors.newFixedThreadPool(3)
     private val tiles = object : LruCache<String, Bitmap>(64 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
@@ -129,7 +131,27 @@ class MapView(context: Context) : View(context) {
         oy = height / 2f - p.y * scale
     }
 
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = fit()
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        if (!follow) fit() else center()
+    }
+
+    /** Untuk overlay: langsung dekat dan mengikuti Link. */
+    fun startClose() {
+        follow = true
+        scale = 0.3f
+        ox = width / 2f - 12000 * scale
+        oy = height / 2f - 10000 * scale
+        center()
+        invalidate()
+    }
+
+    override fun computeScroll() {
+        if (scroller.computeScrollOffset()) {
+            ox = scroller.currX.toFloat()
+            oy = scroller.currY.toFloat()
+            postInvalidateOnAnimation()
+        }
+    }
 
     private val pinch = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
         override fun onScale(d: ScaleGestureDetector): Boolean {
@@ -138,7 +160,19 @@ class MapView(context: Context) : View(context) {
         }
     })
     private val drag = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
-        override fun onDown(e: MotionEvent) = true
+        override fun onDown(e: MotionEvent): Boolean {
+            scroller.forceFinished(true)
+            return true
+        }
+        override fun onFling(a: MotionEvent?, b: MotionEvent, vx: Float, vy: Float): Boolean {
+            if (pinch.isInProgress) return false
+            // batas: tengah layar tidak keluar dari peta
+            scroller.fling(ox.toInt(), oy.toInt(), vx.toInt(), vy.toInt(),
+                (width / 2 - 24000 * scale).toInt(), width / 2,
+                (height / 2 - 20000 * scale).toInt(), height / 2)
+            postInvalidateOnAnimation()
+            return true
+        }
         override fun onScroll(a: MotionEvent?, b: MotionEvent, dx: Float, dy: Float): Boolean {
             follow = false
             ox -= dx
