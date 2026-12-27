@@ -16,6 +16,8 @@ jobs:
           mkdir -p $D/assets
           cp -r app/assets/tiles app/assets/icons $D/assets/
           node native/tools/gen.js
+          # ikon yang sudah ditajamkan menimpa ikon asli yang kecil
+          cp native/icons/*.png $D/assets/icons/
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

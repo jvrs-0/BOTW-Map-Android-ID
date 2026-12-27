@@ -14,9 +14,9 @@ import java.io.FileInputStream
 import java.nio.ByteBuffer
 import java.util.concurrent.Executors
 import kotlin.math.atan2
+import kotlin.math.ceil
 import kotlin.math.hypot
 import kotlin.math.log2
-import kotlin.math.roundToInt
 
 class MapView(context: Context) : View(context) {
     private val dp = resources.displayMetrics.density
@@ -31,7 +31,7 @@ class MapView(context: Context) : View(context) {
 
     private val scroller = OverScroller(context)
     private val io = Executors.newFixedThreadPool(3)
-    private val tiles = object : LruCache<String, Bitmap>(64 * 1024 * 1024) {
+    private val tiles = object : LruCache<String, Bitmap>(80 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
     private val pending = HashSet<String>()
@@ -131,7 +131,7 @@ class MapView(context: Context) : View(context) {
     }
 
     private fun zoomAt(factor: Float, fx: Float, fy: Float) {
-        val next = (scale * factor).coerceIn(minScale(), 3f)
+        val next = (scale * factor).coerceIn(minScale(), 1.5f)
         ox = fx - (fx - ox) * next / scale
         oy = fy - (fy - oy) * next / scale
         scale = next
@@ -172,7 +172,7 @@ class MapView(context: Context) : View(context) {
         when {
             hit == null -> select(null)
             // kelompok: perbesar dulu sampai terpisah
-            hit.second[0] > 1 && scale < 2.9f -> {
+            hit.second[0] > 1 && scale < 1.45f -> {
                 follow = false
                 zoomAt(2f, ox + hit.first.x * scale, oy + hit.first.y * scale)
             }
@@ -285,7 +285,8 @@ class MapView(context: Context) : View(context) {
 
     private fun drawTiles(c: Canvas) {
         // zoom 1..3 dulu sebagai dasar, lalu zoom yang pas di atasnya
-        val z = (log2(scale).roundToInt() + 7).coerceIn(1, 7)
+        // dibulatkan ke atas supaya tile tidak diperbesar (buram); toleransi kecil agar tidak boros
+        val z = (ceil(log2(scale) - 0.15f).toInt() + 7).coerceIn(1, 7)
         for (level in listOf(minOf(z, 3), z).distinct()) {
             val size = 256f * (1 shl (7 - level))
             val x0 = ((maxOf(0f, -ox / scale) + 4384) / size).toInt()
