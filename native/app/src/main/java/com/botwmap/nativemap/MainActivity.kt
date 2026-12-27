@@ -36,45 +36,37 @@ class MainActivity : Activity() {
         poller = Poller(this, map)
 
         val wide = resources.configuration.orientation == 2
-        fun box() = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(0xF0344650.toInt(), 0xF0121C24.toInt())
-        ).apply {
-            cornerRadius = dp(16).toFloat()
-            setStroke(dp(1), 0xFF4A6472.toInt())
+        val cyan = 0xFF4DE1FF.toInt()
+        val grey = 0xFF8FA6C4.toInt()
+        val top = LinearLayout(this).apply { background = glass(28); gravity = Gravity.CENTER_VERTICAL }
+        top.addView(tool("eye", cyan) { map.fit() }, LinearLayout.LayoutParams(px(56), -1))
+        if (wide) top.addView(android.widget.TextView(this).apply {
+            text = "HYRULE ATLAS"; textSize = 18f; setTextColor(0xFFF2C94C.toInt())
+        })
+        val status = chip("● Offline", 0xFFF2C94C.toInt()) { askToken() }
+        top.addView(status, LinearLayout.LayoutParams(-2, px(30)))
+        top.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        for ((icon, color, action) in listOf<Triple<String, Int, () -> Unit>>(
+            Triple("target", cyan) { showPanel(false); map.followLink() },
+            Triple("bars", grey) { showPanel(true); panel.showProgress() },
+            Triple("gear", grey) { settings() }
+        )) top.addView(tool(icon, color, action = action), LinearLayout.LayoutParams(px(56), -1))
+        poller.onStatus = { live ->
+            status.text = if (live) "● Live" else "● Offline"
+            status.setTextColor(if (live) 0xFF7CE08A.toInt() else 0xFFF2C94C.toInt())
         }
-        val top = LinearLayout(this).apply { background = box(); gravity = Gravity.CENTER_VERTICAL }
-        val side = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        fun button(parent: LinearLayout, label: () -> String, action: () -> Unit) {
-            val b = Button(this).apply {
-                text = label()
-                isAllCaps = false
-                minWidth = 0
-                minimumWidth = 0
-                setTextColor(0xFFE8F4FF.toInt())
-                background = if (parent === side) box() else null
-                setPadding(dp(10), 0, dp(10), 0)
-                setOnClickListener { action() }
-            }
-            parent.addView(b, LinearLayout.LayoutParams(if (parent === side) dp(56) else -2, dp(48)).apply {
-                if (parent === side) topMargin = dp(6)
-            })
-            labels.add(b to label)
-        }
-        top.addView(android.widget.TextView(this).apply {
-            text = if (wide) "  ◉  HYRULE ATLAS" else "  ◉"
-            textSize = 18f
-            setTextColor(0xFFF2C94C.toInt())
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        button(top, { if (wide) t("◎ Peta", "◎ Map") else "◎" }) { showPanel(false); map.followLink() }
-        button(top, { if (wide) t("▥ Progres", "▥ Progress") else "▥" }) { showPanel(true); panel.showProgress() }
-        button(top, { if (wide) t("⚙ Pengaturan", "⚙ Settings") else "⚙" }) { settings() }
-        button(side, { "Layer" }) { showPanel(panel.visibility != View.VISIBLE) }
-        button(side, { "+" }) { map.zoomBy(1.5f) }
-        button(side, { "−" }) { map.zoomBy(1 / 1.5f) }
-        button(side, { "⌂" }) { map.fit() }
-        button(side, { "◎" }) { map.followLink() }
-        button(side, { "Overlay" }) { startOverlay() }
+
+        val side = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+        for (group in listOf(
+            stack(tool("layers", label = "Layer") { showPanel(panel.visibility != View.VISIBLE) }),
+            stack(tool("plus") { map.zoomBy(1.5f) }, tool("minus") { map.zoomBy(1 / 1.5f) }),
+            stack(tool("home") { map.fit() }, tool("target") { map.followLink() }),
+            stack(tool("eye", 0xFFF2C94C.toInt()) { startOverlay() })
+        )) side.addView(group, LinearLayout.LayoutParams(-2, -2).apply { topMargin = px(7) })
+        val zoomPill = chip("100%", 0xFF9BE4F5.toInt()) { map.fit() }
+        side.addView(zoomPill, LinearLayout.LayoutParams(px(80), px(46)).apply { topMargin = px(12); gravity = Gravity.END })
+        side.gravity = Gravity.END
+        map.onZoom = { zoomPill.text = "⌂ $it%" }
 
         card = DetailCard(this) { map.select(null) }
         panel = PanelView(this, search = true, onLoadSave = { pickSave() },
@@ -89,13 +81,10 @@ class MainActivity : Activity() {
             addView(map)
             addView(side, FrameLayout.LayoutParams(-2, -2, Gravity.END or Gravity.BOTTOM).apply { setMargins(0, 0, dp(8), dp(8)) })
             addView(top, FrameLayout.LayoutParams(-1, dp(56), Gravity.TOP).apply { setMargins(dp(6), dp(6), dp(6), 0) })
-            addView(Button(context).apply {
-                text = "▥ Progres"
-                isAllCaps = false
-                setTextColor(0xFF9BE4F5.toInt())
-                background = box()
-                setOnClickListener { showPanel(true); panel.showProgress() }
-            }, FrameLayout.LayoutParams(-2, dp(48), Gravity.START or Gravity.BOTTOM).apply { setMargins(dp(8), 0, 0, dp(8)) })
+            addView(context.chip("▥  Progres", 0xFF9BE4F5.toInt()) { showPanel(true); panel.showProgress() },
+                FrameLayout.LayoutParams(-2, px(46), Gravity.START or Gravity.BOTTOM).apply { setMargins(px(8), 0, 0, px(8)) })
+            tab = context.chip("›", 0xFF4DE1FF.toInt()) { showPanel(panel.visibility != View.VISIBLE) }
+            addView(tab, FrameLayout.LayoutParams(px(28), px(56), Gravity.START or Gravity.CENTER_VERTICAL))
             addView(card, FrameLayout.LayoutParams(minOf(dp(340), screen - dp(72)), -2, Gravity.START or Gravity.BOTTOM).apply {
                 setMargins(dp(8), dp(8), dp(72), dp(64))
             })
@@ -115,7 +104,11 @@ class MainActivity : Activity() {
         }.show()
     }
 
+    private lateinit var tab: android.widget.TextView
+
     private fun showPanel(on: Boolean) {
+        tab.text = if (on) "‹" else "›"
+        tab.translationX = if (on) minOf(px(320), resources.displayMetrics.widthPixels - px(48)).toFloat() else 0f
         if (on) {
             map.select(null)
             panel.reload()
@@ -156,9 +149,7 @@ class MainActivity : Activity() {
 
     private fun switchLanguage() {
         Data.prefs(this).edit().putString("lang", if (Data.english(this)) "id" else "en").apply()
-        for ((b, label) in labels) b.text = label()
-        card.refresh()
-        panel.reload()
+        recreate()
     }
 
     override fun onStart() {

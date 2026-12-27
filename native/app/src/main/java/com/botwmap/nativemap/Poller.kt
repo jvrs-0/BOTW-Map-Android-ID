@@ -9,6 +9,13 @@ import kotlin.concurrent.thread
 class Poller(private val context: Context, private val map: MapView) {
     @Volatile private var current: Thread? = null
 
+    var onStatus: (Boolean) -> Unit = {}
+    private var live = false
+
+    private fun report(now: Boolean) {
+        if (now != live) { live = now; map.post { onStatus(now) } }
+    }
+
     fun start() {
         val t = thread(start = false) {
             val me = Thread.currentThread()
@@ -35,8 +42,10 @@ class Poller(private val context: Context, private val map: MapView) {
             if (j.optString("status") != "ready" || p.isNull("x") || p.isNull("z")) return
             val x = p.getDouble("x").toFloat()
             val z = p.getDouble("z").toFloat()
+            report(true)
             map.post { map.setLink(x * 2 + 12000, z * 2 + 10000) }
         } catch (e: Exception) {
+            report(false)
             // Recomp tidak di depan atau token salah: posisi terakhir dipertahankan
         }
     }

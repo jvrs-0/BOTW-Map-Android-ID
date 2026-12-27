@@ -18,34 +18,42 @@ class DetailCard(context: Context, onClose: () -> Unit) : LinearLayout(context) 
     private val title = TextView(context).apply { textSize = 16f; setTextColor(Color.WHITE) }
     private val body = TextView(context).apply { textSize = 13f; setTextColor(Color.parseColor("#C8D0E0")) }
 
+    private val badge = TextView(context).apply { textSize = 13f; setTextColor(0xFF4DE1C8.toInt()) }
+
     init {
-        val d = resources.displayMetrics.density
-        fun px(v: Int) = (v * d).toInt()
-        val close = TextView(context).apply {
-            text = "✕"
-            textSize = 18f
-            setTextColor(Color.WHITE)
-            setPadding(px(12), 0, px(4), px(8))
+        val c = context
+        val close = TextView(c).apply {
+            text = "✕"; textSize = 18f; setTextColor(0xFF8FA6C4.toInt())
+            setPadding(c.px(14), c.px(4), c.px(4), c.px(4))
             setOnClickListener { onClose() }
         }
-        val head = LinearLayout(context)
-        head.addView(title, LayoutParams(0, -2, 1f))
+        badge.background = c.glass(16, 0xFF2FA892.toInt())
+        badge.setPadding(c.px(14), c.px(5), c.px(14), c.px(5))
+        val head = LinearLayout(c).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
+        head.addView(badge)
+        head.addView(View(c), LayoutParams(0, 1, 1f))
         head.addView(close)
-        // deskripsi quest bisa panjang: tinggi dibatasi dan bisa digulir
-        val max = px(120)
-        val scroll = object : ScrollView(context) {
+        val max = c.px(150)
+        val scroll = object : ScrollView(c) {
             override fun onMeasure(w: Int, h: Int) =
                 super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(max, View.MeasureSpec.AT_MOST))
         }
         scroll.addView(body)
         orientation = VERTICAL
-        setBackgroundColor(Color.parseColor("#F00B1020"))
-        setPadding(px(12), px(8), px(12), px(8))
+        background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(0xF50D1224.toInt()); cornerRadius = c.px(16).toFloat(); setStroke(c.px(1), 0xFF3D6478.toInt())
+        }
+        setPadding(c.px(16), c.px(12), c.px(16), c.px(14))
         isClickable = true
         visibility = View.GONE
         addView(head)
+        title.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        title.setPadding(0, c.px(12), 0, c.px(8))
+        addView(title)
         addView(scroll)
-        mark.setPadding(0, px(8), 0, px(2))
+        mark.gravity = android.view.Gravity.CENTER
+        mark.setTextColor(0xFFE8F4FF.toInt())
+        mark.background = c.glass(10, 0xFFF2C94C.toInt())
         mark.setOnClickListener {
             val m = current ?: return@setOnClickListener
             if (m.doneKey !in Data.saved(context)) {
@@ -54,7 +62,7 @@ class DetailCard(context: Context, onClose: () -> Unit) : LinearLayout(context) 
                 onChanged()
             }
         }
-        addView(mark)
+        addView(mark, LayoutParams(-1, c.px(44)).apply { topMargin = c.px(12) })
     }
 
     private fun t(id: String, en: String) = if (Data.english(context)) en else id
@@ -66,7 +74,7 @@ class DetailCard(context: Context, onClose: () -> Unit) : LinearLayout(context) 
         if (m == null) { visibility = View.GONE; return }
         title.text = m.name
         val lines = ArrayList<String>()
-        lines.add(Data.categoryName(context, m.cat))
+        badge.text = Data.categoryName(context, m.cat)
         if (m.kind.isNotEmpty()) lines.add(t("Jenis: ", "Type: ") + m.kind)
         if (m.region.isNotEmpty()) lines.add(t("Wilayah: ", "Region: ") + m.region)
         if (m.tower.isNotEmpty()) lines.add(t("Wilayah Tower: ", "Tower area: ") + m.tower)

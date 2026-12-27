@@ -122,6 +122,9 @@ class MapView(context: Context) : View(context) {
 
     private fun minScale() = minOf(width / 24000f, height / 20000f)
 
+    var onZoom: ((Int) -> Unit)? = null
+    private var percent = 0
+
     fun fit() {
         follow = false
         scale = minScale()
@@ -283,6 +286,8 @@ class MapView(context: Context) : View(context) {
         drawSpots(c)
         drawSelected(c)
         drawLink(c)
+        val now = Math.round(scale / minScale() * 100)
+        if (now != percent) { percent = now; post { onZoom?.invoke(now) } }
     }
 
     private fun drawTiles(c: Canvas) {

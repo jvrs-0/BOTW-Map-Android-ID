@@ -94,7 +94,13 @@ class PanelView(
                 })
             }
             input = e
-            addView(e)
+            e.background = context.glass(14)
+            e.setPadding(dp(14), dp(10), dp(14), dp(10))
+            addView(e, LayoutParams(-1, -2).apply { topMargin = dp(10) })
+            addView(TextView(context).apply {
+                text = "★  KATEGORI"; textSize = 13f; letterSpacing = 0.15f
+                setTextColor(0xFFF2C94C.toInt()); setPadding(dp(6), dp(10), 0, dp(4))
+            })
         }
         list = ListView(context)
         list.divider = null
