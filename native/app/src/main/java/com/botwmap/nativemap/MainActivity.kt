@@ -7,15 +7,16 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.Gravity
-import android.widget.ArrayAdapter
+import android.view.View
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ListView
+import android.widget.Toast
+
+private const val PICK_SAVE = 1
 
 class MainActivity : Activity() {
     private lateinit var map: MapView
@@ -23,6 +24,7 @@ class MainActivity : Activity() {
     private var token = ""
     private val labels = ArrayList<Pair<Button, () -> String>>()
     private lateinit var card: DetailCard
+    private lateinit var panel: PanelView
 
     private fun t(id: String, en: String) = if (Data.english(this)) en else id
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -46,8 +48,7 @@ class MainActivity : Activity() {
             parent.addView(b)
             labels.add(b to label)
         }
-        button(tools, { t("Cari", "Search") }) { search() }
-        button(tools, { "Layer" }) { layers() }
+        button(tools, { "☰ Menu" }) { showPanel(panel.visibility != View.VISIBLE) }
         button(tools, { if (Data.english(this)) "EN" else "ID" }) { switchLanguage() }
         button(tools, { "Overlay" }) { startOverlay() }
         button(tools, { "Token" }) { askToken() }
@@ -57,83 +58,70 @@ class MainActivity : Activity() {
         button(zoom, { "◎" }) { map.followLink() }
 
         card = DetailCard(this) { map.select(null) }
+        panel = PanelView(this, search = true, onLoadSave = { pickSave() },
+            onFocus = { m, extra -> showPanel(false); map.focus(m, extra) },
+            onClose = { showPanel(false) })
+        panel.visibility = View.GONE
+        card.onChanged = { panel.reload() }
         map.onSelect = { card.show(it) }
+
+        val screen = resources.displayMetrics.widthPixels
         setContentView(FrameLayout(this).apply {
             addView(map)
             addView(tools, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END))
             addView(zoom, FrameLayout.LayoutParams(dp(56), -2, Gravity.END or Gravity.BOTTOM))
-            addView(card, FrameLayout.LayoutParams(minOf(dp(340), resources.displayMetrics.widthPixels - dp(72)), -2, Gravity.START or Gravity.BOTTOM).apply {
+            addView(card, FrameLayout.LayoutParams(minOf(dp(340), screen - dp(72)), -2, Gravity.START or Gravity.BOTTOM).apply {
                 setMargins(dp(8), dp(8), dp(64), dp(8))
             })
+            addView(panel, FrameLayout.LayoutParams(minOf(dp(320), screen - dp(48)), -1, Gravity.START))
         })
         if (token.isEmpty()) askToken()
+    }
+
+    private fun showPanel(on: Boolean) {
+        if (on) {
+            map.select(null)
+            panel.reload()
+        } else {
+            getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(panel.windowToken, 0)
+        }
+        panel.visibility = if (on) View.VISIBLE else View.GONE
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (panel.visibility == View.VISIBLE) showPanel(false)
+        else @Suppress("DEPRECATION") super.onBackPressed()
+    }
+
+    private fun pickSave() {
+        val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+        startActivityForResult(i, PICK_SAVE)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data
+        if (requestCode != PICK_SAVE || resultCode != RESULT_OK || uri == null) return
+        val count = try {
+            contentResolver.openInputStream(uri)?.use { input ->
+                // save BOTW sekitar 1 MB; file raksasa tidak perlu dibaca
+                if (input.available() > 20_000_000) null else Data.readSave(this, input.readBytes())
+            }
+        } catch (e: Exception) { null }
+        Toast.makeText(this,
+            if (count == null) t("Bukan game_data.sav BOTW", "Not a BOTW game_data.sav")
+            else t("Save dimuat: $count selesai", "Save loaded: $count completed"),
+            Toast.LENGTH_LONG).show()
+        panel.reload()
+        card.refresh()
     }
 
     private fun switchLanguage() {
         Data.prefs(this).edit().putString("lang", if (Data.english(this)) "id" else "en").apply()
         for ((b, label) in labels) b.text = label()
         card.refresh()
-    }
-
-    private fun layers() {
-        val hidden = HashSet(Data.hidden(this))
-        val all = Data.markers(this)
-        val names = CATEGORIES.map { c ->
-            "${Data.categoryName(this, c.key)} (${all.count { it.cat == c.key }})"
-        }.toTypedArray()
-        val checked = BooleanArray(CATEGORIES.size) { CATEGORIES[it].key !in hidden }
-        AlertDialog.Builder(this)
-            .setTitle("Layer")
-            .setMultiChoiceItems(names, checked) { _, i, on ->
-                if (on) hidden.remove(CATEGORIES[i].key) else hidden.add(CATEGORIES[i].key)
-                Data.setHidden(this, hidden)
-            }
-            .setPositiveButton("OK", null)
-            .setNeutralButton(t("Semua", "All")) { _, _ -> Data.setHidden(this, emptySet()) }
-            .setNegativeButton(t("Kosongkan", "None")) { _, _ ->
-                Data.setHidden(this, CATEGORIES.map { it.key }.toSet())
-            }
-            .show()
-    }
-
-    private fun search() {
-        val all = Data.markers(this)
-        var found: List<Marker> = emptyList()
-        val input = EditText(this).apply {
-            hint = t("Nama tempat, quest, atau item", "Place, quest, or item")
-            setSingleLine()
-        }
-        val adapter = ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, ArrayList())
-        val list = ListView(this).apply { this.adapter = adapter }
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(input)
-            addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
-        }
-        val dialog = AlertDialog.Builder(this).setView(box).create()
-        input.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-            override fun afterTextChanged(s: Editable?) {
-                val q = s.toString().trim()
-                found = if (q.length < 2) emptyList() else all.filter {
-                    it.name.contains(q, true) || Data.categoryName(this@MainActivity, it.cat).contains(q, true)
-                }.take(100)
-                adapter.clear()
-                adapter.addAll(found.map {
-                    it.name + "\n" + Data.categoryName(this@MainActivity, it.cat) +
-                        (if (it.region.isEmpty()) "" else " · " + it.region)
-                })
-            }
-        })
-        list.setOnItemClickListener { _, _, i, _ ->
-            val m = found[i]
-            Data.setHidden(this, Data.hidden(this) - m.cat) // layer penanda ikut dinyalakan
-            dialog.dismiss()
-            map.focus(m)
-        }
-        dialog.show()
-        dialog.window?.setLayout(-1, -1)
+        panel.reload()
     }
 
     override fun onStart() {

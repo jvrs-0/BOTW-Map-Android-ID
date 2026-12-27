@@ -11,6 +11,9 @@ import android.widget.TextView
 /** Kartu detail penanda, dipakai aplikasi utama dan overlay. */
 @SuppressLint("ViewConstructor")
 class DetailCard(context: Context, onClose: () -> Unit) : LinearLayout(context) {
+    /** Dipanggil setelah status selesai diubah. */
+    var onChanged: () -> Unit = {}
+    private val mark = TextView(context).apply { textSize = 14f; setTextColor(Color.parseColor("#4DE1FF")) }
     private var current: Marker? = null
     private val title = TextView(context).apply { textSize = 16f; setTextColor(Color.WHITE) }
     private val body = TextView(context).apply { textSize = 13f; setTextColor(Color.parseColor("#C8D0E0")) }
@@ -42,6 +45,16 @@ class DetailCard(context: Context, onClose: () -> Unit) : LinearLayout(context) 
         visibility = View.GONE
         addView(head)
         addView(scroll)
+        mark.setPadding(0, px(8), 0, px(2))
+        mark.setOnClickListener {
+            val m = current ?: return@setOnClickListener
+            if (m.doneKey !in Data.saved(context)) {
+                Data.toggleManual(context, m.doneKey)
+                refresh()
+                onChanged()
+            }
+        }
+        addView(mark)
     }
 
     private fun t(id: String, en: String) = if (Data.english(context)) en else id
@@ -57,11 +70,17 @@ class DetailCard(context: Context, onClose: () -> Unit) : LinearLayout(context) 
         if (m.kind.isNotEmpty()) lines.add(t("Jenis: ", "Type: ") + m.kind)
         if (m.region.isNotEmpty()) lines.add(t("Wilayah: ", "Region: ") + m.region)
         if (m.tower.isNotEmpty()) lines.add(t("Wilayah Tower: ", "Tower area: ") + m.tower)
-        lines.add(t("Koordinat: ", "Coordinates: ") +
+        if (m.x >= 0) lines.add(t("Koordinat: ", "Coordinates: ") +
             "${Math.round((m.x - 12000) / 2)}, ${Math.round((m.y - 10000) / 2)}")
         val desc = if (Data.english(context)) m.descEn else m.descId
         if (desc.isNotEmpty()) lines.add("\n" + desc)
         body.text = lines.joinToString("\n")
+        mark.visibility = if (m.doneKey.isEmpty()) View.GONE else View.VISIBLE
+        mark.text = when (m.doneKey) {
+            in Data.saved(context) -> t("✓ Selesai (dari save)", "✓ Completed (from save)")
+            in Data.done(context) -> t("✓ Selesai · ketuk untuk batal", "✓ Completed · tap to undo")
+            else -> t("Tandai selesai", "Mark as done")
+        }
         visibility = View.VISIBLE
     }
 }

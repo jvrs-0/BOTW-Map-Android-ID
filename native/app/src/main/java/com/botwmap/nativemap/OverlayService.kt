@@ -22,11 +22,9 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.view.WindowManager
-import android.widget.CheckBox
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import kotlin.math.abs
 
 private const val BUBBLE = 0
@@ -46,7 +44,8 @@ class OverlayService : Service() {
     private lateinit var miniHold: FrameLayout
     private lateinit var sheet: FrameLayout
     private lateinit var sheetBody: FrameLayout
-    private lateinit var layerList: ScrollView
+    private lateinit var panel: PanelView
+    private val corners = ArrayList<View>()
     private lateinit var card: DetailCard
     private lateinit var unlock: ImageView
     private lateinit var bubbleLp: WindowManager.LayoutParams
@@ -83,7 +82,7 @@ class OverlayService : Service() {
         map.onSelect = { m ->
             card.show(m)
             if (m != null) {
-                layerList.visibility = View.GONE
+                panel.visibility = View.GONE
                 if (mode == MINI) map.post { showSheet() }
             }
         }
@@ -129,7 +128,7 @@ class OverlayService : Service() {
 
     private fun iconButton(icon: Int, round: Boolean, action: (() -> Unit)? = null) = ImageView(ui).apply {
         setImageResource(icon)
-        val pad = dp(6)
+        val pad = dp(if (round) 5 else 7)
         setPadding(pad, pad, pad, pad)
         if (round) background = circle()
         if (action != null) setOnClickListener { action() }
@@ -178,7 +177,7 @@ class OverlayService : Service() {
     }
 
     private fun buildBubble() {
-        bubble = iconButton(R.drawable.ic_locate, true)
+        bubble = iconButton(R.drawable.ic_launcher_foreground, true)
         bubbleLp = params(dp(48), dp(48))
         dragToMove(bubble, bubble, bubbleLp, "bubble") { showMini() }
     }
@@ -195,7 +194,10 @@ class OverlayService : Service() {
         }
         mini.addView(miniHold, FrameLayout.LayoutParams(-1, -1))
         miniLp = params(dp(200), dp(200))
-        fun corner(v: View, g: Int) = mini.addView(v, FrameLayout.LayoutParams(dp(32), dp(32), g))
+        fun corner(v: View, g: Int) {
+            corners.add(v)
+            mini.addView(v, FrameLayout.LayoutParams(dp(24), dp(24), g))
+        }
         val move = iconButton(R.drawable.ic_move, true)
         corner(move, Gravity.TOP or Gravity.START)
         // ketuk tombol geser tanpa menggeser = ciutkan jadi gelembung
@@ -207,7 +209,7 @@ class OverlayService : Service() {
         corner(iconButton(R.drawable.ic_opacity, true) { cycleAlpha() }, Gravity.CENTER_VERTICAL or Gravity.END)
 
         unlock = iconButton(R.drawable.ic_lock, true) { setLocked(false) }
-        unlockLp = params(dp(36), dp(36))
+        unlockLp = params(dp(24), dp(24))
     }
 
     private fun buildSheet() {
@@ -222,7 +224,7 @@ class OverlayService : Service() {
         val move = iconButton(R.drawable.ic_move, false)
         add(move)
         dragToMove(move, sheet, sheetLp, "sheet") {}
-        add(iconButton(R.drawable.ic_layers, false) { toggleLayers() })
+        add(iconButton(R.drawable.ic_layers, false) { togglePanel() })
         add(iconButton(R.drawable.ic_locate, false) { map.followLink() })
         add(iconButton(R.drawable.ic_plus, false) { map.zoomBy(1.5f) })
         add(iconButton(R.drawable.ic_minus, false) { map.zoomBy(1 / 1.5f) })
@@ -235,11 +237,12 @@ class OverlayService : Service() {
         column.addView(sheetBody, LinearLayout.LayoutParams(-1, 0, 1f))
         sheet.addView(column, FrameLayout.LayoutParams(-1, -1))
 
-        layerList = ScrollView(ui).apply {
-            setBackgroundColor(Color.parseColor("#F00B1020"))
-            visibility = View.GONE
-        }
-        sheet.addView(layerList, FrameLayout.LayoutParams(dp(220), -1, Gravity.START).apply { topMargin = dp(36) })
+        // tanpa kolom cari: jendela overlay tidak mengambil keyboard
+        panel = PanelView(ui, search = false, onLoadSave = null,
+            onFocus = { m, extra -> map.focus(m, extra); panel.visibility = View.GONE },
+            onClose = { panel.visibility = View.GONE })
+        panel.visibility = View.GONE
+        sheet.addView(panel, FrameLayout.LayoutParams(dp(250), -1, Gravity.START).apply { topMargin = dp(36) })
         card = DetailCard(ui) { map.select(null) }
         sheet.addView(card, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
         addResizeHandle()
@@ -271,27 +274,14 @@ class OverlayService : Service() {
         sheet.addView(handle, FrameLayout.LayoutParams(dp(32), dp(32), Gravity.BOTTOM or Gravity.END))
     }
 
-    private fun toggleLayers() {
-        if (layerList.visibility == View.VISIBLE) {
-            layerList.visibility = View.GONE
+    private fun togglePanel() {
+        if (panel.visibility == View.VISIBLE) {
+            panel.visibility = View.GONE
             return
         }
         map.select(null)
-        val box = LinearLayout(ui).apply { orientation = LinearLayout.VERTICAL }
-        val hidden = Data.hidden(this)
-        for (c in CATEGORIES) {
-            box.addView(CheckBox(ui).apply {
-                text = Data.categoryName(this@OverlayService, c.key)
-                isChecked = c.key !in hidden
-                setOnCheckedChangeListener { _, on ->
-                    val now = Data.hidden(this@OverlayService)
-                    Data.setHidden(this@OverlayService, if (on) now - c.key else now + c.key)
-                }
-            })
-        }
-        layerList.removeAllViews()
-        layerList.addView(box)
-        layerList.visibility = View.VISIBLE
+        panel.reload()
+        panel.visibility = View.VISIBLE
     }
 
     private fun attachMap(parent: ViewGroup) {
@@ -333,7 +323,7 @@ class OverlayService : Service() {
         sheetLp.height = prefs.getInt("h$orient", (screenH * 0.7f).toInt()).coerceAtMost(screenH)
         sheetLp.x = prefs.getInt("xsheet$orient", (screenW - sheetLp.width) / 2)
         sheetLp.y = prefs.getInt("ysheet$orient", (screenH - sheetLp.height) / 2)
-        layerList.visibility = View.GONE
+        panel.visibility = View.GONE
         attachMap(sheetBody)
         show(sheet, sheetLp, SHEET)
     }
@@ -355,6 +345,7 @@ class OverlayService : Service() {
     private fun setLocked(on: Boolean) {
         if (on == locked) return
         locked = on
+        for (v in corners) v.visibility = if (on) View.INVISIBLE else View.VISIBLE
         val through = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
         miniLp.flags = if (on) miniLp.flags or through else miniLp.flags and through.inv()
         // Android 12+ menahan sentuhan tembus bila jendela lebih pekat dari 0.8

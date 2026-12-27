@@ -39,21 +39,39 @@ class MapView(context: Context) : View(context) {
         val t = context.assets.open("app/assets/tiles/tiles_idx.js").bufferedReader().use { it.readText() }
         JSONObject(t.substring(t.indexOf('{'), t.lastIndexOf('}') + 1))
     }
-    private val markers = Data.markers(context)
+    private val db = Data.db(context)
+    private val markers = db.markers
     private var hidden = Data.hidden(context)
+    private var done = Data.done(context)
+    private var hideDone = Data.hideDone(context)
+    private var mats = selectedMaterials()
+    private var spots = IntArray(0)
+
+    private fun selectedMaterials(): List<Material> {
+        val ids = Data.materials(context)
+        return db.materials.filter { it.id in ids }
+    }
+
+    private fun reload() {
+        hidden = Data.hidden(context)
+        done = Data.done(context)
+        hideDone = Data.hideDone(context)
+        mats = selectedMaterials()
+        invalidate()
+    }
     private var drawn: List<Pair<Marker, IntArray>> = emptyList()
     private var selected: Marker? = null
     var onSelect: ((Marker?) -> Unit)? = null
 
     // disimpan sebagai field: SharedPreferences hanya memegang referensi lemah
     private val prefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == "hidden") { hidden = Data.hidden(context); invalidate() }
+        if (key == "hidden" || key == "done_save" || key == "done_manual" || key == "hideDone" || key == "mats") reload()
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         Data.prefs(context).registerOnSharedPreferenceChangeListener(prefsListener)
-        hidden = Data.hidden(context)
+        reload()
     }
 
     override fun onDetachedFromWindow() {
@@ -125,18 +143,22 @@ class MapView(context: Context) : View(context) {
 
     fun select(m: Marker?) {
         selected = m
+        spots = IntArray(0)
         onSelect?.invoke(m)
         invalidate()
     }
 
-    /** Lompat ke penanda (dari pencarian). */
-    fun focus(m: Marker) {
+    /** Lompat ke penanda (dari panel). extra = titik lain yang ikut ditandai; x < 0 berarti tanpa lokasi. */
+    fun focus(m: Marker, extra: IntArray = IntArray(0)) {
         scroller.forceFinished(true)
-        follow = false
-        scale = maxOf(scale, 0.5f)
-        ox = width / 2f - m.x * scale
-        oy = height / 2f - m.y * scale
+        if (m.x >= 0) {
+            follow = false
+            scale = maxOf(scale, if (extra.size > 2) minScale() else 0.5f)
+            ox = width / 2f - m.x * scale
+            oy = height / 2f - m.y * scale
+        }
         select(m)
+        spots = extra
     }
 
     private fun tap(x: Float, y: Float) {
@@ -255,6 +277,8 @@ class MapView(context: Context) : View(context) {
         c.drawColor(Color.parseColor("#0B1020"))
         drawTiles(c)
         drawMarkers(c)
+        drawMaterials(c)
+        drawSpots(c)
         drawSelected(c)
         drawLink(c)
     }
@@ -286,6 +310,7 @@ class MapView(context: Context) : View(context) {
         val shown = ArrayList<Pair<Marker, IntArray>>()
         for (m in markers) {
             if (m.cat in hidden) continue
+            if (hideDone && m.doneKey in done) continue
             val sx = ox + m.x * scale
             val sy = oy + m.y * scale
             if (sx < -cell || sy < -cell || sx > width + cell || sy > height + cell) continue
@@ -306,6 +331,8 @@ class MapView(context: Context) : View(context) {
             val sy = oy + m.y * scale
             val bmp = icon(m.icon)
             paint.color = Color.WHITE
+            // yang sudah selesai dibuat pudar
+            if (n[0] == 1 && m.doneKey in done) paint.alpha = 90
             if (bmp != null) {
                 val w = half * bmp.width / maxOf(bmp.width, bmp.height)
                 val h = half * bmp.height / maxOf(bmp.width, bmp.height)
@@ -320,8 +347,59 @@ class MapView(context: Context) : View(context) {
         }
     }
 
+    private fun drawMaterials(c: Canvas) {
+        val cell = 24 * dp
+        for (mat in mats) {
+            val groups = HashMap<Long, IntArray>() // [jumlah, x, y]
+            var i = 0
+            while (i < mat.points.size) {
+                val x = mat.points[i]
+                val y = mat.points[i + 1]
+                i += 2
+                val sx = ox + x * scale
+                val sy = oy + y * scale
+                if (sx < -cell || sy < -cell || sx > width + cell || sy > height + cell) continue
+                val key = ((x * scale / cell).toLong() shl 32) or (y * scale / cell).toLong()
+                val g = groups[key]
+                if (g != null) g[0]++ else groups[key] = intArrayOf(1, x, y)
+            }
+            val color = Color.parseColor(when (mat.cat) {
+                "plant" -> "#6FD66F"
+                "mushroom" -> "#E08A5A"
+                "fruit" -> "#FF5E6C"
+                "insect" -> "#D9E05A"
+                "fish" -> "#5AB8FF"
+                else -> "#C9A2FF"
+            })
+            paint.textSize = 9 * dp
+            paint.textAlign = Paint.Align.CENTER
+            for (g in groups.values) {
+                val sx = ox + g[1] * scale
+                val sy = oy + g[2] * scale
+                val r = if (g[0] > 1) 9 * dp else 5 * dp
+                paint.color = color
+                c.drawCircle(sx, sy, r, paint)
+                if (g[0] > 1) {
+                    paint.color = Color.parseColor("#0B1020")
+                    c.drawText(g[0].toString(), sx, sy + 3 * dp, paint)
+                }
+            }
+        }
+    }
+
+    private fun drawSpots(c: Canvas) {
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 2 * dp
+        paint.color = Color.parseColor("#FFD54A")
+        for (i in 0 until spots.size / 2)
+            c.drawCircle(ox + spots[i * 2] * scale, oy + spots[i * 2 + 1] * scale, 9 * dp, paint)
+        paint.style = Paint.Style.FILL
+        paint.color = Color.WHITE
+    }
+
     private fun drawSelected(c: Canvas) {
         val m = selected ?: return
+        if (m.x < 0) return
         val sx = ox + m.x * scale
         val sy = oy + m.y * scale
         paint.color = Color.parseColor("#E60B1020")
