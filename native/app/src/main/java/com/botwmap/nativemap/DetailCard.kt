@@ -3,14 +3,28 @@ package com.botwmap.nativemap
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
+import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import kotlin.math.abs
 
 /** Kartu detail penanda, dipakai aplikasi utama dan overlay. */
 @SuppressLint("ViewConstructor")
-class DetailCard(context: Context, onClose: () -> Unit) : LinearLayout(context) {
+class DetailCard(context: Context, private val slot: String, onClose: () -> Unit) : LinearLayout(context) {
+    /** Posisi dan ukuran bawaan, dipakai selama kartu belum digeser atau diubah ukurannya. */
+    var home: () -> FrameLayout.LayoutParams = { FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM) }
+    /** Batas atas, supaya kartu tidak menutupi bar tombol overlay. */
+    var minTop = 0
+    private val store = context.getSharedPreferences("card", Context.MODE_PRIVATE)
+    private lateinit var scroll: ScrollView
+    private var sized = false
+    private var lastTap = 0L
     /** Dipanggil setelah status selesai diubah. */
     var onChanged: () -> Unit = {}
     private val mark = TextView(context).apply { textSize = 14f; setTextColor(Color.parseColor("#4DE1FF")) }
@@ -61,9 +75,10 @@ class DetailCard(context: Context, onClose: () -> Unit) : LinearLayout(context) 
         head.addView(copy)
         head.addView(close)
         val max = minOf(c.px(230), resources.displayMetrics.heightPixels * 2 / 5)
-        val scroll = object : ScrollView(c) {
+        scroll = object : ScrollView(c) {
+            // tinggi dibatasi, kecuali kalau tinggi kartu diatur sendiri
             override fun onMeasure(w: Int, h: Int) =
-                super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(max, View.MeasureSpec.AT_MOST))
+                super.onMeasure(w, if (sized) h else View.MeasureSpec.makeMeasureSpec(max, View.MeasureSpec.AT_MOST))
         }
         val content = LinearLayout(c).apply { orientation = VERTICAL }
         content.addView(rows)
@@ -94,6 +109,123 @@ class DetailCard(context: Context, onClose: () -> Unit) : LinearLayout(context) 
             }
         }
         addView(mark, LayoutParams(-1, c.px(44)).apply { topMargin = c.px(12) })
+        // sudut kanan bawah untuk ubah ukuran; kepala dan judul untuk menggeser
+        val corner = ImageView(c).apply {
+            setImageResource(R.drawable.ic_resize)
+            setPadding(c.px(6), c.px(6), 0, 0)
+        }
+        addView(corner, LayoutParams(c.px(34), c.px(30)).apply {
+            gravity = Gravity.END
+            rightMargin = -c.px(10)
+            bottomMargin = -c.px(10)
+        })
+        grip(head, false)
+        grip(title, false)
+        grip(corner, true)
+    }
+
+    private fun key(name: String) = slot + resources.configuration.orientation + name
+
+    /** Menaruh kartu di posisi tersimpan, dijepit supaya tetap di dalam induknya. */
+    fun place() {
+        val p = parent as? View ?: return
+        val maxW = p.width - p.paddingLeft - p.paddingRight
+        val maxH = p.height - p.paddingTop - p.paddingBottom
+        if (maxW <= 0 || maxH <= minTop) return
+        if (!store.contains(key("x"))) {
+            useHeight(false)
+            layoutParams = home()
+            return
+        }
+        move(store.getInt(key("x"), 0), store.getInt(key("y"), 0),
+            store.getInt(key("w"), maxW), store.getInt(key("h"), 0))
+    }
+
+    private fun useHeight(fixed: Boolean) {
+        sized = fixed
+        scroll.layoutParams = if (fixed) LayoutParams(-1, 0, 1f) else LayoutParams(-1, -2)
+    }
+
+    /** h = 0 berarti tinggi mengikuti isi. */
+    private fun move(x: Int, y: Int, w: Int, h: Int) {
+        val p = parent as? View ?: return
+        val maxW = p.width - p.paddingLeft - p.paddingRight
+        val maxH = p.height - p.paddingTop - p.paddingBottom
+        if (maxW <= 0 || maxH <= minTop) return
+        val width = w.coerceIn(minOf(context.px(220), maxW), maxW)
+        val height = if (h > 0) h.coerceIn(minOf(context.px(240), maxH - minTop), maxH - minTop) else 0
+        useHeight(height > 0)
+        var tall = height
+        if (tall == 0) {
+            measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(maxH - minTop, View.MeasureSpec.AT_MOST))
+            tall = measuredHeight
+        }
+        layoutParams = FrameLayout.LayoutParams(width, if (height > 0) height else -2, Gravity.TOP or Gravity.START).apply {
+            leftMargin = x.coerceIn(0, maxW - width)
+            topMargin = y.coerceIn(minTop, maxOf(minTop, maxH - tall))
+        }
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun grip(handle: View, resize: Boolean) {
+        val slop = ViewConfiguration.get(context).scaledTouchSlop
+        var downX = 0f
+        var downY = 0f
+        var x = 0
+        var y = 0
+        var w = 0
+        var h = 0
+        var fixed = false
+        var moved = false
+        handle.setOnTouchListener { _, e ->
+            val p = parent as? View ?: return@setOnTouchListener false
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = e.rawX; downY = e.rawY
+                    x = left - p.paddingLeft; y = top - p.paddingTop
+                    w = width; h = height; fixed = sized
+                    moved = false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = (e.rawX - downX).toInt()
+                    val dy = (e.rawY - downY).toInt()
+                    if (abs(dx) > slop || abs(dy) > slop) moved = true
+                    if (moved) {
+                        if (resize) move(x, y, w + dx, maxOf(1, h + dy))
+                        else move(x + dx, y + dy, w, if (fixed) h else 0)
+                    }
+                }
+                MotionEvent.ACTION_UP -> {
+                    val lp = layoutParams as FrameLayout.LayoutParams
+                    if (moved) {
+                        store.edit().putInt(key("x"), lp.leftMargin).putInt(key("y"), lp.topMargin)
+                            .putInt(key("w"), lp.width).putInt(key("h"), maxOf(0, lp.height)).apply()
+                    } else if (e.eventTime - lastTap < 300) {
+                        // ketuk dua kali: kembali ke posisi dan ukuran bawaan
+                        store.edit().remove(key("x")).remove(key("y")).remove(key("w")).remove(key("h")).apply()
+                        place()
+                    }
+                    lastTap = e.eventTime
+                }
+            }
+            true
+        }
+    }
+
+    // induk berubah ukuran (layar diputar, panel overlay diubah): jepit ulang
+    private val follow = View.OnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
+        if (r - l != or - ol || b - t != ob - ot) post { place() }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        (parent as? View)?.addOnLayoutChangeListener(follow)
+    }
+
+    override fun onDetachedFromWindow() {
+        (parent as? View)?.removeOnLayoutChangeListener(follow)
+        super.onDetachedFromWindow()
     }
 
     private fun t(id: String, en: String) = if (Data.english(context)) en else id
@@ -130,5 +262,7 @@ class DetailCard(context: Context, onClose: () -> Unit) : LinearLayout(context) 
             else -> t("Tandai selesai", "Mark as done")
         }
         visibility = View.VISIBLE
+        scroll.scrollTo(0, 0)
+        place()
     }
 }

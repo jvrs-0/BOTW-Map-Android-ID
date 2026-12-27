@@ -88,7 +88,13 @@ class MainActivity : Activity() {
             put(right, zoomPill, px(80), px(44))
         }
 
-        card = DetailCard(this) { map.select(null) }
+        card = DetailCard(this, "app") { map.select(null) }
+        card.home = {
+            val width = minOf(px(340), resources.displayMetrics.widthPixels - px(72))
+            FrameLayout.LayoutParams(width, -2, Gravity.START or Gravity.BOTTOM).apply {
+                setMargins(px(8), px(8), px(72), px(64))
+            }
+        }
         panel = PanelView(this, search = true, onLoadSave = { pickSave() },
             onFocus = { m, extra -> showPanel(false); map.focus(m, extra) },
             onClose = { showPanel(false) })
@@ -105,9 +111,7 @@ class MainActivity : Activity() {
             tab = context.chip("›", 0xFF4DE1FF.toInt()) { showPanel(panel.visibility != View.VISIBLE) }
             tab.setPadding(0, 0, 0, 0)
             addView(tab, FrameLayout.LayoutParams(px(28), px(56), Gravity.START or Gravity.CENTER_VERTICAL))
-            addView(card, FrameLayout.LayoutParams(minOf(dp(340), screen - dp(72)), -2, Gravity.START or Gravity.BOTTOM).apply {
-                setMargins(dp(8), dp(8), dp(72), dp(64))
-            })
+            addView(card, card.home())
             addView(panel, FrameLayout.LayoutParams(minOf(dp(320), screen - dp(48)), -1, Gravity.START).apply { setMargins(dp(6), dp(68), 0, dp(6)) })
         }
         // peta penuh sampai tepi; tombol dan kartu tetap di luar notch
@@ -159,9 +163,7 @@ class MainActivity : Activity() {
         super.onConfigurationChanged(config)
         arrange()
         panel.layoutParams = panel.layoutParams.apply { width = panelWidth() }
-        card.layoutParams = card.layoutParams.apply {
-            width = minOf(px(340), resources.displayMetrics.widthPixels - px(72))
-        }
+        card.post { card.place() }
         showPanel(panel.visibility == View.VISIBLE)
     }
 
