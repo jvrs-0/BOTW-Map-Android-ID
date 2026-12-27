@@ -1,0 +1,46 @@
+name: Build Native
+on:
+  workflow_dispatch:
+  push:
+    branches: [native]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy assets
+        run: |
+          D=native/app/src/main/assets/app
+          mkdir -p $D/assets $D/js
+          cp -r app/assets/tiles app/assets/icons $D/assets/
+          cp app/js/data.js $D/js/
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install SDK
+        run: |
+          SM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$SM" --licenses > /dev/null || true
+          "$SM" "platforms;android-34" "build-tools;34.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - name: Decode keystore
+        run: |
+          echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/app.jks"
+          test -s "$RUNNER_TEMP/app.jks" || { echo "Secret KEYSTORE_B64 kosong"; exit 1; }
+      - name: Build
+        working-directory: native
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/app.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-native
+          path: native/app/build/outputs/apk/release/*.apk
