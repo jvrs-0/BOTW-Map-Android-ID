@@ -17,6 +17,10 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 
+private fun pill(fill: Long, stroke: Long, r: Float) = android.graphics.drawable.GradientDrawable().apply {
+    setColor(fill.toInt()); setStroke(2, stroke.toInt()); cornerRadius = r
+}
+
 private class Row(
     val title: String, val sub: String = "", val icon: String = "", val trailing: String = "",
     val header: Boolean = false, val dim: Boolean = false,
@@ -39,6 +43,7 @@ class PanelView(
     private val icons = HashMap<String, Bitmap>()
     private val tabs = ArrayList<TextView>()
     private var input: EditText? = null
+    private lateinit var list: ListView
 
     private val adapter = object : BaseAdapter() {
         override fun getCount() = rows.size
@@ -52,18 +57,20 @@ class PanelView(
 
     init {
         orientation = VERTICAL
-        setBackgroundColor(Color.parseColor("#F5101A2E"))
+        setBackgroundColor(Color.TRANSPARENT)
+        background = pill(0xF21B2E45, 0xFF4A6472, dp(16).toFloat())
+        setPadding(dp(8), dp(8), dp(8), dp(8))
         isClickable = true
         val bar = LinearLayout(context)
-        for (i in 0 until 5) {
+        for (i in 0 until 2) {
             val v = TextView(context).apply {
-                textSize = 11f
+                textSize = 14f
                 gravity = Gravity.CENTER
                 setPadding(0, dp(10), 0, dp(10))
                 setOnClickListener { tab = i; reload() }
             }
             tabs.add(v)
-            bar.addView(v, LayoutParams(0, -2, 1f))
+            bar.addView(v, LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
         }
         val close = TextView(context).apply {
             text = "✕"
@@ -89,7 +96,8 @@ class PanelView(
             input = e
             addView(e)
         }
-        val list = ListView(context)
+        list = ListView(context)
+        list.divider = null
         list.adapter = adapter
         list.setOnItemClickListener { _, _, i, _ -> rows[i].onClick?.invoke() }
         addView(list, LayoutParams(-1, 0, 1f))
@@ -97,19 +105,14 @@ class PanelView(
     }
 
     fun reload() {
-        val names = listOf(t("Jelajah", "Explore"), t("Bahan", "Items"), "Quest", t("Alat", "Gear"), t("Progres", "Progress"))
+        val names = listOf(t("Jelajah", "Explore"), t("Bahan", "Items"))
         tabs.forEachIndexed { i, v ->
             v.text = names[i]
-            v.setTextColor(Color.parseColor(if (i == tab) "#4DE1FF" else "#9AA6C0"))
+            v.setTextColor(if (i == tab) 0xFF0B1A28.toInt() else 0xFFE8F4FF.toInt())
+            v.background = pill(if (i == tab) 0xFF6CC6EE else 0xFF2A3F58, 0xFF4A6472, dp(22).toFloat())
         }
         input?.hint = t("Cari nama…", "Search name…")
-        rows = when (tab) {
-            0 -> if (query.length >= 2) results() else layers()
-            1 -> materials()
-            2 -> quests()
-            3 -> equips()
-            else -> progress()
-        }
+        rows = if (tab == 1) materials() else if (query.length >= 2) results() + (quests() + equips()).filter { !it.header } else layers()
         adapter.notifyDataSetChanged()
     }
 
@@ -117,7 +120,7 @@ class PanelView(
 
     private fun group(key: String, title: String, trailing: String = "", onTrailing: (() -> Unit)? = null): Row {
         val shown = key in open || query.isNotEmpty()
-        return Row((if (shown) "▾  " else "▸  ") + title, header = true, trailing = trailing, onTrailing = onTrailing,
+        return Row((if (shown) "⌄   " else "›   ") + title, header = true, trailing = trailing, onTrailing = onTrailing,
             onClick = { if (!open.remove(key)) open.add(key); reload() })
     }
 
@@ -132,22 +135,40 @@ class PanelView(
         for ((g, label) in GROUPS) {
             val cats = CATEGORIES.filter { it.group == g }
             val keys = cats.map { it.key }.toSet()
+            if (g == "place") {
+                out.add(group("eq", t("Perlengkapan", "Equipment")))
+                if ("eq" in open) out.addAll(equips())
+            }
             val on = keys.any { it !in hidden }
-            out.add(group("g$g", t(label.first, label.second),
+            out.add(group("g$g", t(label.first, label.second) + "   " + cats.size,
                 if (on) t("Hapus", "Clear") else t("Pilih", "Select")) {
                 Data.setHidden(context, if (on) Data.hidden(context) + keys else Data.hidden(context) - keys)
                 reload()
             })
             if ("g$g" !in open) continue
             for (c in cats) out.add(Row(Data.categoryName(context, c.key), icon = iconOf[c.key].orEmpty(),
-                trailing = "${count[c.key] ?: 0}  " + if (c.key in hidden) "☐" else "☑", dim = c.key in hidden,
+                trailing = "${count[c.key] ?: 0}", dim = c.key in hidden,
                 onClick = {
                     val now = Data.hidden(context)
                     Data.setHidden(context, if (c.key in now) now - c.key else now + c.key)
                     reload()
                 }))
         }
+        out.add(group("ql", t("Daftar Quest", "Quest List")))
+        if ("ql" in open) out.addAll(quests())
+        out.add(group("prog", t("Progres", "Progress")))
+        if ("prog" in open) out.addAll(progress())
+        out.add(Row("BOTW Map Native · © yalincc (MIT)", t("Terjemahan Indonesia oleh jvrs-0", "Indonesian translation by jvrs-0"), dim = true))
         return out
+    }
+
+    fun showProgress() {
+        tab = 0
+        query = ""
+        input?.setText("")
+        open.add("prog")
+        reload()
+        list.setSelection(rows.indexOfFirst { it.title.endsWith(t("Progres", "Progress")) })
     }
 
     private fun results(): List<Row> = db.markers.filter {
@@ -296,7 +317,10 @@ class PanelView(
         trailing.setOnClickListener(if (action == null) null else View.OnClickListener { action() })
         // tanpa aksi sendiri, ketukan diteruskan ke baris
         trailing.isClickable = action != null
-        v.setBackgroundColor(if (r.header) Color.parseColor("#1C2A47") else Color.TRANSPARENT)
+        v.background = if (r.header) android.graphics.drawable.InsetDrawable(pill(0xFF263C57, 0xFF4A6472, dp(12).toFloat()), 0, dp(3), 0, dp(3)) else null
+        v.setPadding(dp(12), dp(if (r.header) 14 else 10), dp(12), dp(if (r.header) 14 else 10))
+        trailing.background = if (action == null) null else pill(0x00000000, 0xFF5B7890, dp(14).toFloat())
+        trailing.setPadding(dp(10), dp(3), if (action == null) 0 else dp(10), dp(3))
         return v
     }
 }

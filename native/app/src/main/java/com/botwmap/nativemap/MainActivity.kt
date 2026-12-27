@@ -67,14 +67,14 @@ class MainActivity : Activity() {
             setTextColor(0xFFF2C94C.toInt())
         }, LinearLayout.LayoutParams(0, -2, 1f))
         button(top, { if (wide) t("◎ Peta", "◎ Map") else "◎" }) { showPanel(false); map.followLink() }
-        button(top, { if (wide) t("📊 Progres", "📊 Progress") else "📊" }) { showPanel(true) }
+        button(top, { if (wide) t("▥ Progres", "▥ Progress") else "▥" }) { showPanel(true); panel.showProgress() }
         button(top, { if (wide) t("⚙ Pengaturan", "⚙ Settings") else "⚙" }) { settings() }
         button(side, { "Layer" }) { showPanel(panel.visibility != View.VISIBLE) }
         button(side, { "+" }) { map.zoomBy(1.5f) }
         button(side, { "−" }) { map.zoomBy(1 / 1.5f) }
         button(side, { "⌂" }) { map.fit() }
         button(side, { "◎" }) { map.followLink() }
-        button(side, { "👁" }) { startOverlay() }
+        button(side, { "Overlay" }) { startOverlay() }
 
         card = DetailCard(this) { map.select(null) }
         panel = PanelView(this, search = true, onLoadSave = { pickSave() },
@@ -89,10 +89,17 @@ class MainActivity : Activity() {
             addView(map)
             addView(side, FrameLayout.LayoutParams(-2, -2, Gravity.END or Gravity.BOTTOM).apply { setMargins(0, 0, dp(8), dp(8)) })
             addView(top, FrameLayout.LayoutParams(-1, dp(56), Gravity.TOP).apply { setMargins(dp(6), dp(6), dp(6), 0) })
+            addView(Button(context).apply {
+                text = "▥ Progres"
+                isAllCaps = false
+                setTextColor(0xFF9BE4F5.toInt())
+                background = box()
+                setOnClickListener { showPanel(true); panel.showProgress() }
+            }, FrameLayout.LayoutParams(-2, dp(48), Gravity.START or Gravity.BOTTOM).apply { setMargins(dp(8), 0, 0, dp(8)) })
             addView(card, FrameLayout.LayoutParams(minOf(dp(340), screen - dp(72)), -2, Gravity.START or Gravity.BOTTOM).apply {
-                setMargins(dp(8), dp(8), dp(64), dp(8))
+                setMargins(dp(8), dp(8), dp(72), dp(64))
             })
-            addView(panel, FrameLayout.LayoutParams(minOf(dp(320), screen - dp(48)), -1, Gravity.START).apply { topMargin = dp(68) })
+            addView(panel, FrameLayout.LayoutParams(minOf(dp(320), screen - dp(48)), -1, Gravity.START).apply { setMargins(dp(6), dp(68), 0, dp(6)) })
         })
         if (token.isEmpty()) askToken()
     }
