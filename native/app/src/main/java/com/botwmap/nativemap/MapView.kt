@@ -178,7 +178,7 @@ class MapView(context: Context) : View(context) {
     }
 
     private fun center() {
-        val p = link ?: return
+        val p = link ?: PointF(12000f, 10000f) // belum ada posisi: tengah peta
         ox = width / 2f - p.x * scale
         oy = height / 2f - p.y * scale
     }

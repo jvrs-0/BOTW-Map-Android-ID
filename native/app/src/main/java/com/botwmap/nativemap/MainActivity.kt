@@ -3,7 +3,6 @@ package com.botwmap.nativemap
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
-import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -11,25 +10,19 @@ import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
-import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ListView
-import android.widget.ScrollView
-import android.widget.TextView
 
 class MainActivity : Activity() {
     private lateinit var map: MapView
     private lateinit var poller: Poller
     private var token = ""
     private val labels = ArrayList<Pair<Button, () -> String>>()
-    private lateinit var card: LinearLayout
-    private lateinit var cardTitle: TextView
-    private lateinit var cardBody: TextView
-    private var shown: Marker? = null
+    private lateinit var card: DetailCard
 
     private fun t(id: String, en: String) = if (Data.english(this)) en else id
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -63,8 +56,8 @@ class MainActivity : Activity() {
         button(zoom, { "⌂" }) { map.fit() }
         button(zoom, { "◎" }) { map.followLink() }
 
-        buildCard()
-        map.onSelect = { showCard(it) }
+        card = DetailCard(this) { map.select(null) }
+        map.onSelect = { card.show(it) }
         setContentView(FrameLayout(this).apply {
             addView(map)
             addView(tools, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END))
@@ -76,58 +69,10 @@ class MainActivity : Activity() {
         if (token.isEmpty()) askToken()
     }
 
-    private fun buildCard() {
-        cardTitle = TextView(this).apply { textSize = 17f; setTextColor(Color.WHITE) }
-        cardBody = TextView(this).apply { textSize = 13f; setTextColor(Color.parseColor("#C8D0E0")) }
-        val close = TextView(this).apply {
-            text = "✕"
-            textSize = 18f
-            setTextColor(Color.WHITE)
-            setPadding(dp(12), 0, dp(4), dp(8))
-            setOnClickListener { map.select(null) }
-        }
-        val head = LinearLayout(this).apply {
-            addView(cardTitle, LinearLayout.LayoutParams(0, -2, 1f))
-            addView(close)
-        }
-        // deskripsi quest bisa panjang: tinggi dibatasi dan bisa digulir
-        val scroll = object : ScrollView(this) {
-            override fun onMeasure(w: Int, h: Int) =
-                super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(dp(150), View.MeasureSpec.AT_MOST))
-        }
-        scroll.addView(cardBody)
-        card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#F00B1020"))
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-            isClickable = true
-            visibility = View.GONE
-            addView(head)
-            addView(scroll)
-        }
-    }
-
-    private fun showCard(m: Marker?) {
-        shown = m
-        if (m == null) { card.visibility = View.GONE; return }
-        cardTitle.text = m.name
-        val lines = ArrayList<String>()
-        lines.add(Data.categoryName(this, m.cat))
-        if (m.kind.isNotEmpty()) lines.add(t("Jenis: ", "Type: ") + m.kind)
-        if (m.region.isNotEmpty()) lines.add(t("Wilayah: ", "Region: ") + m.region)
-        if (m.tower.isNotEmpty()) lines.add(t("Wilayah Tower: ", "Tower area: ") + m.tower)
-        lines.add(t("Koordinat: ", "Coordinates: ") +
-            "${Math.round((m.x - 12000) / 2)}, ${Math.round((m.y - 10000) / 2)}")
-        val desc = if (Data.english(this)) m.descEn else m.descId
-        if (desc.isNotEmpty()) lines.add("\n" + desc)
-        cardBody.text = lines.joinToString("\n")
-        card.visibility = View.VISIBLE
-    }
-
     private fun switchLanguage() {
         Data.prefs(this).edit().putString("lang", if (Data.english(this)) "id" else "en").apply()
         for ((b, label) in labels) b.text = label()
-        showCard(shown)
+        card.refresh()
     }
 
     private fun layers() {
