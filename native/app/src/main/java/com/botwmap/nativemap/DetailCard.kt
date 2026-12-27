@@ -19,7 +19,7 @@ import kotlin.math.abs
 class DetailCard(context: Context, private val map: MapView, private val slot: String, onClose: () -> Unit) :
     LinearLayout(context) {
     private var expanded = false
-    private val grow: TextView = small("⤢") { expanded = !expanded; grow.text = if (expanded) "⤡" else "⤢"; place() }
+    private val grow: TextView = small("⤢") { toggleSize() }
     private val nav = action { withLink { map.toggleNav(it) } }
     private val collect = action { withLink { map.toggleCollect(it) } }
     private val original = TextView(context).apply { textSize = 12f; setTextColor(Color.WHITE) }
@@ -139,6 +139,12 @@ class DetailCard(context: Context, private val map: MapView, private val slot: S
         grip(head, false)
         grip(title, false)
         grip(corner, true)
+    }
+
+    private fun toggleSize() {
+        expanded = !expanded
+        grow.text = if (expanded) "⤡" else "⤢"
+        place()
     }
 
     private fun withLink(run: (Marker) -> Unit) {
