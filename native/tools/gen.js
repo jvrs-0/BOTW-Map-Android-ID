@@ -112,3 +112,8 @@ fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(path.join(out, 'native.json'), JSON.stringify({ markers, quests: questOut, materials, equips, flags }));
 const count = f => markers.filter(f).length;
 console.log(`${markers.length} penanda, ${count(m => m.di)} punya deskripsi quest, ${count(m => m.r)} punya wilayah, ${count(m => /[\u4e00-\u9fff]/.test(m.n))} nama masih Mandarin`);
+
+const dr = global_('app/js/dragon_paths.js', 'DRAGON_PATHS').items.map(d => ({ c: d.color, s: d.start,
+  r: d.routes.map(t => ({ p: t.points.flat(), e: !t.closed && t.end ? t.end : null })) }));
+const rg = global_('app/js/regions.js', 'BOTW_REGIONS').filter(r => r.lv === 'r1').map(r => [r.en, ...r.px]);
+fs.writeFileSync(path.join(out, 'extra.json'), JSON.stringify({ dragons: dr, regions: rg }));

@@ -35,27 +35,46 @@ class MainActivity : Activity() {
         map = MapView(this)
         poller = Poller(this, map)
 
-        val tools = LinearLayout(this)
-        val zoom = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val wide = resources.configuration.orientation == 2
+        fun box() = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(0xF0344650.toInt(), 0xF0121C24.toInt())
+        ).apply {
+            cornerRadius = dp(16).toFloat()
+            setStroke(dp(1), 0xFF4A6472.toInt())
+        }
+        val top = LinearLayout(this).apply { background = box(); gravity = Gravity.CENTER_VERTICAL }
+        val side = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         fun button(parent: LinearLayout, label: () -> String, action: () -> Unit) {
             val b = Button(this).apply {
                 text = label()
                 isAllCaps = false
                 minWidth = 0
                 minimumWidth = 0
+                setTextColor(0xFFE8F4FF.toInt())
+                background = if (parent === side) box() else null
+                setPadding(dp(10), 0, dp(10), 0)
                 setOnClickListener { action() }
             }
-            parent.addView(b)
+            parent.addView(b, LinearLayout.LayoutParams(if (parent === side) dp(56) else -2, dp(48)).apply {
+                if (parent === side) topMargin = dp(6)
+            })
             labels.add(b to label)
         }
-        button(tools, { "☰ Menu" }) { showPanel(panel.visibility != View.VISIBLE) }
-        button(tools, { if (Data.english(this)) "EN" else "ID" }) { switchLanguage() }
-        button(tools, { "Overlay" }) { startOverlay() }
-        button(tools, { "Token" }) { askToken() }
-        button(zoom, { "+" }) { map.zoomBy(1.5f) }
-        button(zoom, { "−" }) { map.zoomBy(1 / 1.5f) }
-        button(zoom, { "⌂" }) { map.fit() }
-        button(zoom, { "◎" }) { map.followLink() }
+        top.addView(android.widget.TextView(this).apply {
+            text = if (wide) "  ◉  HYRULE ATLAS" else "  ◉"
+            textSize = 18f
+            setTextColor(0xFFF2C94C.toInt())
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        button(top, { if (wide) t("◎ Peta", "◎ Map") else "◎" }) { showPanel(false); map.followLink() }
+        button(top, { if (wide) t("📊 Progres", "📊 Progress") else "📊" }) { showPanel(true) }
+        button(top, { if (wide) t("⚙ Pengaturan", "⚙ Settings") else "⚙" }) { settings() }
+        button(side, { "Layer" }) { showPanel(panel.visibility != View.VISIBLE) }
+        button(side, { "+" }) { map.zoomBy(1.5f) }
+        button(side, { "−" }) { map.zoomBy(1 / 1.5f) }
+        button(side, { "⌂" }) { map.fit() }
+        button(side, { "◎" }) { map.followLink() }
+        button(side, { "👁" }) { startOverlay() }
 
         card = DetailCard(this) { map.select(null) }
         panel = PanelView(this, search = true, onLoadSave = { pickSave() },
@@ -68,14 +87,25 @@ class MainActivity : Activity() {
         val screen = resources.displayMetrics.widthPixels
         setContentView(FrameLayout(this).apply {
             addView(map)
-            addView(tools, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END))
-            addView(zoom, FrameLayout.LayoutParams(dp(56), -2, Gravity.END or Gravity.BOTTOM))
+            addView(side, FrameLayout.LayoutParams(-2, -2, Gravity.END or Gravity.BOTTOM).apply { setMargins(0, 0, dp(8), dp(8)) })
+            addView(top, FrameLayout.LayoutParams(-1, dp(56), Gravity.TOP).apply { setMargins(dp(6), dp(6), dp(6), 0) })
             addView(card, FrameLayout.LayoutParams(minOf(dp(340), screen - dp(72)), -2, Gravity.START or Gravity.BOTTOM).apply {
                 setMargins(dp(8), dp(8), dp(64), dp(8))
             })
-            addView(panel, FrameLayout.LayoutParams(minOf(dp(320), screen - dp(48)), -1, Gravity.START))
+            addView(panel, FrameLayout.LayoutParams(minOf(dp(320), screen - dp(48)), -1, Gravity.START).apply { topMargin = dp(68) })
         })
         if (token.isEmpty()) askToken()
+    }
+
+    private fun settings() {
+        val items = arrayOf(t("Bahasa: Indonesia → English", "Language: English → Indonesia"), "Token", "Overlay")
+        AlertDialog.Builder(this).setItems(items) { _, i ->
+            when (i) {
+                0 -> switchLanguage()
+                1 -> askToken()
+                else -> startOverlay()
+            }
+        }.show()
     }
 
     private fun showPanel(on: Boolean) {

@@ -276,7 +276,9 @@ class MapView(context: Context) : View(context) {
     override fun onDraw(c: Canvas) {
         c.drawColor(Color.parseColor("#0B1020"))
         drawTiles(c)
+        drawDragons(c)
         drawMarkers(c)
+        drawRegions(c)
         drawMaterials(c)
         drawSpots(c)
         drawSelected(c)
@@ -303,6 +305,95 @@ class MapView(context: Context) : View(context) {
                 c.drawBitmap(bmp, null, RectF(left, top, left + side, top + side), paint)
             }
         }
+    }
+
+    private val extra by lazy {
+        JSONObject(context.assets.open("app/extra.json").bufferedReader().use { it.readText() })
+    }
+
+    private fun drawDragons(c: Canvas) {
+        val all = extra.getJSONArray("dragons")
+        for (i in 0 until all.length()) {
+            val d = all.getJSONObject(i)
+            val color = Color.parseColor(when (d.getString("c")) {
+                "dinraal" -> "#EE6040"
+                "naydra" -> "#58A8F0"
+                else -> "#E8BE40"
+            })
+            val routes = d.getJSONArray("r")
+            for (j in 0 until routes.length()) {
+                val r = routes.getJSONObject(j)
+                val p = dragonPoints.getOrPut(i * 100 + j) {
+                    val a = r.getJSONArray("p")
+                    FloatArray(a.length()) { a.getDouble(it).toFloat() }
+                }
+                val path = Path()
+                val arrows = Path()
+                var acc = 0f
+                path.moveTo(ox + p[0] * scale, oy + p[1] * scale)
+                for (k in 2 until p.size step 2) {
+                    val x = ox + p[k] * scale
+                    val y = oy + p[k + 1] * scale
+                    path.lineTo(x, y)
+                    val dx = (p[k] - p[k - 2]) * scale
+                    val dy = (p[k + 1] - p[k - 1]) * scale
+                    val len = hypot(dx, dy)
+                    acc += len
+                    if (acc < 48 * dp || len == 0f) continue
+                    acc = 0f
+                    val ux = dx / len * 6 * dp
+                    val uy = dy / len * 6 * dp
+                    arrows.moveTo(x + ux, y + uy)
+                    arrows.lineTo(x - ux - uy * 0.7f, y - uy + ux * 0.7f)
+                    arrows.lineTo(x - ux + uy * 0.7f, y - uy - ux * 0.7f)
+                    arrows.close()
+                }
+                paint.style = Paint.Style.STROKE
+                paint.strokeJoin = Paint.Join.ROUND
+                paint.color = Color.parseColor("#C0100C08")
+                paint.strokeWidth = 5 * dp
+                c.drawPath(path, paint)
+                paint.color = color
+                paint.strokeWidth = 3 * dp
+                c.drawPath(path, paint)
+                paint.style = Paint.Style.FILL
+                c.drawPath(arrows, paint)
+                r.optJSONArray("e")?.let {
+                    c.drawCircle(ox + it.getDouble(0).toFloat() * scale, oy + it.getDouble(1).toFloat() * scale, 6 * dp, paint)
+                }
+            }
+            val s = d.getJSONArray("s")
+            val sx = ox + s.getDouble(0).toFloat() * scale
+            val sy = oy + s.getDouble(1).toFloat() * scale
+            paint.color = color
+            c.drawCircle(sx, sy, 14 * dp, paint)
+            paint.color = Color.WHITE
+            icon("icons_46.png")?.let { c.drawBitmap(it, null, RectF(sx - 12 * dp, sy - 12 * dp, sx + 12 * dp, sy + 12 * dp), paint) }
+        }
+    }
+
+    private val dragonPoints = HashMap<Int, FloatArray>()
+
+    private fun drawRegions(c: Canvas) {
+        if (scale > minScale() * 3) return
+        val all = extra.getJSONArray("regions")
+        paint.textSize = 14 * dp
+        paint.textAlign = Paint.Align.CENTER
+        paint.typeface = Typeface.DEFAULT_BOLD
+        for (i in 0 until all.length()) {
+            val r = all.getJSONArray(i)
+            val x = ox + r.getDouble(1).toFloat() * scale
+            val y = oy + r.getDouble(2).toFloat() * scale
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 3 * dp
+            paint.color = Color.parseColor("#E0201808")
+            c.drawText(r.getString(0), x, y, paint)
+            paint.style = Paint.Style.FILL
+            paint.color = Color.parseColor("#D9C27A")
+            c.drawText(r.getString(0), x, y, paint)
+        }
+        paint.typeface = Typeface.DEFAULT
+        paint.color = Color.WHITE
     }
 
     private fun drawMarkers(c: Canvas) {
