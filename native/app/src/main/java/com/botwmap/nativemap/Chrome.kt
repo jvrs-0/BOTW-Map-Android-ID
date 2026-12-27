@@ -48,6 +48,10 @@ class Icon(private val kind: String, private val color: Int, private val size: I
                 path(12f, 3f, 21f, 8f, 12f, 13f, 3f, 8f, 12f, 3f)
                 path(3f, 13f, 12f, 18f, 21f, 13f)
             }
+            "rotate" -> {
+                c.drawArc(4f, 4f, 20f, 20f, -40f, 290f, false, p)
+                path(14f, 3f, 19f, 7f, 14f, 10f)
+            }
             "eye" -> {
                 c.drawPath(Path().apply { moveTo(2f, 12f); quadTo(12f, 1f, 22f, 12f); quadTo(12f, 23f, 2f, 12f) }, p)
                 c.drawCircle(12f, 12f, 3f, p)

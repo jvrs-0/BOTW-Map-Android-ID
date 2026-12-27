@@ -40,9 +40,10 @@ class MainActivity : Activity() {
         val grey = 0xFF8FA6C4.toInt()
         val top = LinearLayout(this).apply { background = glass(28); gravity = Gravity.CENTER_VERTICAL }
         top.addView(tool("eye", cyan) { map.fit() }, LinearLayout.LayoutParams(px(56), -1))
-        if (wide) top.addView(android.widget.TextView(this).apply {
-            text = "HYRULE ATLAS"; textSize = 18f; setTextColor(0xFFF2C94C.toInt())
-        })
+        val name = android.widget.TextView(this).apply {
+            text = "HYRULE ATLAS  "; textSize = 18f; setTextColor(0xFFF2C94C.toInt())
+        }
+        top.addView(name)
         val status = chip("● Offline", 0xFFF2C94C.toInt()) { askToken() }
         top.addView(status, LinearLayout.LayoutParams(-2, px(30)))
         top.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
@@ -56,17 +57,34 @@ class MainActivity : Activity() {
             status.setTextColor(if (live) 0xFF7CE08A.toInt() else 0xFFF2C94C.toInt())
         }
 
-        val side = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-        for (group in listOf(
-            stack(tool("layers", label = "Layer") { showPanel(panel.visibility != View.VISIBLE) }),
-            stack(tool("plus") { map.zoomBy(1.5f) }, tool("minus") { map.zoomBy(1 / 1.5f) }),
-            stack(tool("home") { map.fit() }, tool("target") { map.followLink() }),
-            stack(tool("eye", 0xFFF2C94C.toInt()) { startOverlay() })
-        )) side.addView(group, LinearLayout.LayoutParams(-2, -2).apply { topMargin = px(7) })
+        fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END }
+        val left = column()
+        val right = column()
+        val side = LinearLayout(this).apply { gravity = Gravity.BOTTOM }
+        side.addView(left)
+        side.addView(right, LinearLayout.LayoutParams(-2, -2).apply { marginStart = px(8) })
+        val layers = stack(tool("layers", label = "Layer") { showPanel(panel.visibility != View.VISIBLE) })
+        val zoom = stack(tool("plus") { map.zoomBy(1.5f) }, tool("minus") { map.zoomBy(1 / 1.5f) })
+        val nav = stack(tool("home") { map.fit() }, tool("target") { map.followLink() })
+        val eye = stack(tool("eye", 0xFFF2C94C.toInt()) { startOverlay() })
+        val rotate = stack(tool("rotate") { rotate() })
         val zoomPill = chip("100%", 0xFF9BE4F5.toInt()) { map.fit() }
-        side.addView(zoomPill, LinearLayout.LayoutParams(px(80), px(46)).apply { topMargin = px(12); gravity = Gravity.END })
-        side.gravity = Gravity.END
         map.onZoom = { zoomPill.text = "⌂ $it%" }
+        arrange = {
+            val land = resources.configuration.orientation == 2
+            name.visibility = if (land) View.VISIBLE else View.GONE
+            left.removeAllViews()
+            right.removeAllViews()
+            left.visibility = if (land) View.VISIBLE else View.GONE
+            fun put(to: LinearLayout, v: View, w: Int = -2, h: Int = -2) =
+                to.addView(v, LinearLayout.LayoutParams(w, h).apply { topMargin = px(6) })
+            if (land) { put(left, zoom); put(left, nav) }
+            put(right, layers)
+            if (!land) { put(right, zoom); put(right, nav) }
+            put(right, eye)
+            put(right, rotate)
+            put(right, zoomPill, px(80), px(44))
+        }
 
         card = DetailCard(this) { map.select(null) }
         panel = PanelView(this, search = true, onLoadSave = { pickSave() },
@@ -84,12 +102,14 @@ class MainActivity : Activity() {
             addView(context.chip("▥  Progres", 0xFF9BE4F5.toInt()) { showPanel(true); panel.showProgress() },
                 FrameLayout.LayoutParams(-2, px(46), Gravity.START or Gravity.BOTTOM).apply { setMargins(px(8), 0, 0, px(8)) })
             tab = context.chip("›", 0xFF4DE1FF.toInt()) { showPanel(panel.visibility != View.VISIBLE) }
+            tab.setPadding(0, 0, 0, 0)
             addView(tab, FrameLayout.LayoutParams(px(28), px(56), Gravity.START or Gravity.CENTER_VERTICAL))
             addView(card, FrameLayout.LayoutParams(minOf(dp(340), screen - dp(72)), -2, Gravity.START or Gravity.BOTTOM).apply {
                 setMargins(dp(8), dp(8), dp(72), dp(64))
             })
             addView(panel, FrameLayout.LayoutParams(minOf(dp(320), screen - dp(48)), -1, Gravity.START).apply { setMargins(dp(6), dp(68), 0, dp(6)) })
         })
+        arrange()
         if (token.isEmpty()) askToken()
     }
 
@@ -105,10 +125,28 @@ class MainActivity : Activity() {
     }
 
     private lateinit var tab: android.widget.TextView
+    private var arrange: () -> Unit = {}
+
+    private fun rotate() {
+        // 6 = sensor landscape, 7 = sensor portrait
+        requestedOrientation = if (resources.configuration.orientation == 2) 7 else 6
+    }
+
+    private fun panelWidth() = minOf(px(320), resources.displayMetrics.widthPixels - px(48))
+
+    override fun onConfigurationChanged(config: android.content.res.Configuration) {
+        super.onConfigurationChanged(config)
+        arrange()
+        panel.layoutParams = panel.layoutParams.apply { width = panelWidth() }
+        card.layoutParams = card.layoutParams.apply {
+            width = minOf(px(340), resources.displayMetrics.widthPixels - px(72))
+        }
+        showPanel(panel.visibility == View.VISIBLE)
+    }
 
     private fun showPanel(on: Boolean) {
         tab.text = if (on) "‹" else "›"
-        tab.translationX = if (on) minOf(px(320), resources.displayMetrics.widthPixels - px(48)).toFloat() else 0f
+        tab.translationX = if (on) panelWidth().toFloat() else 0f
         if (on) {
             map.select(null)
             panel.reload()

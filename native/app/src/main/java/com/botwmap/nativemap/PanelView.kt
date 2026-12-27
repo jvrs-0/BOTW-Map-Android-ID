@@ -141,10 +141,6 @@ class PanelView(
         for ((g, label) in GROUPS) {
             val cats = CATEGORIES.filter { it.group == g }
             val keys = cats.map { it.key }.toSet()
-            if (g == "place") {
-                out.add(group("eq", t("Perlengkapan", "Equipment")))
-                if ("eq" in open) out.addAll(equips())
-            }
             val on = keys.any { it !in hidden }
             out.add(group("g$g", t(label.first, label.second) + "   " + cats.size,
                 if (on) t("Hapus", "Clear") else t("Pilih", "Select")) {
@@ -162,6 +158,8 @@ class PanelView(
         }
         out.add(group("ql", t("Daftar Quest", "Quest List")))
         if ("ql" in open) out.addAll(quests())
+        out.add(group("eq", t("Perlengkapan", "Equipment")))
+        if ("eq" in open) out.addAll(equips())
         out.add(group("prog", t("Progres", "Progress")))
         if ("prog" in open) out.addAll(progress())
         out.add(Row("BOTW Map Native · © yalincc (MIT)", t("Terjemahan Indonesia oleh jvrs-0", "Indonesian translation by jvrs-0"), dim = true))
