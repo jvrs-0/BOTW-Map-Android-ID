@@ -20,16 +20,15 @@ const REGION = table('REGION_EN'), TOWER = table('TOWER_EN'), TRIAL = table('TRI
 const byName = {};
 for (const q of quests) byName[q.en] = q.key;
 
-const ICON = Object.fromEntries(('tower:01 shrine:03 beast:31 lab:05 seed:04 memory:28 treasure:14 stable:10 village:08 ' +
-  'inn:07 store:06 armor:09 dye:11 jewelry:33 settlement:34 pot:16 raft:26 talus:20 hinox:12 lynel:24 ' +
-  'guardian:35 mainquest:31 shrinequest:30 sidequest:05 objective:32')
-  .split(' ').map(s => { const [k, n] = s.split(':'); return [k, `icons_${n}.png`]; }));
+// ikon per kategori diambil dari CAT_CFG versi lama (extra.icon di data.js menunjuk file yang tidak ada)
+const ICON = {};
+for (const m of read('app/js/map.js').matchAll(/^\s+(\w+):\s*\{[^}\n]*icon:'([\w.-]+\.png)'/gm)) ICON[m[1]] ??= m[2];
 
 const markers = data.markers.map(m => {
   const x = m.extra || {};
   let name = m.en;
   if (m.cat === 'seed') name = 'Korok Seed ' + ((m.name.match(/No\.\d+/i) || [m.id])[0]);
-  const o = { c: m.cat, n: name || m.id, x: m.px[0], y: m.px[1], i: x.icon || ICON[m.cat] || m.cat + '.png' };
+  const o = { c: m.cat, n: name || m.id, x: m.px[0], y: m.px[1], i: m.cat === 'shrine' && x.is_dlc ? ICON.shrine_dlc : ICON[m.cat] };
   if (REGION[m.region]) o.r = REGION[m.region];
   if (TOWER[m.tower]) o.t = TOWER[m.tower];
   if (TRIAL[x.type]) o.k = TRIAL[x.type];
@@ -40,6 +39,10 @@ const markers = data.markers.map(m => {
   }
   return o;
 });
+
+// gagalkan build kalau ada ikon yang tidak ketemu
+const missing = [...new Set(markers.filter(m => !m.i || !fs.existsSync(path.join(root, 'app/assets/icons', m.i))).map(m => m.c))];
+if (missing.length) throw new Error('Ikon tidak ada untuk: ' + missing.join(', '));
 
 const out = path.join(root, 'native/app/src/main/assets/app');
 fs.mkdirSync(out, { recursive: true });
