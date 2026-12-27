@@ -25,6 +25,18 @@ class DetailCard(context: Context, onClose: () -> Unit) : LinearLayout(context) 
         org.json.JSONObject(context.assets.open("app/extra.json").bufferedReader().use { it.readText() }).getJSONObject("korok")
     }
 
+    private val rows = LinearLayout(context).apply { orientation = VERTICAL }
+
+    private fun row(label: String, value: String) {
+        val line = LinearLayout(context)
+        line.setPadding(0, context.px(4), 0, context.px(4))
+        line.addView(TextView(context).apply { text = label; textSize = 13f; setTextColor(0xFF8FA6C4.toInt()) },
+            LayoutParams(context.px(110), -2))
+        line.addView(TextView(context).apply { text = value; textSize = 14f; setTextColor(Color.WHITE) },
+            LayoutParams(0, -2, 1f))
+        rows.addView(line)
+    }
+
     init {
         val c = context
         val close = TextView(c).apply {
@@ -37,6 +49,16 @@ class DetailCard(context: Context, onClose: () -> Unit) : LinearLayout(context) 
         val head = LinearLayout(c).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
         head.addView(badge)
         head.addView(View(c), LayoutParams(0, 1, 1f))
+        val copy = TextView(c).apply {
+            text = "[Salin]"; textSize = 13f; setTextColor(0xFFC9B87A.toInt())
+            setOnClickListener {
+                val name = current?.name ?: return@setOnClickListener
+                c.getSystemService(android.content.ClipboardManager::class.java)
+                    .setPrimaryClip(android.content.ClipData.newPlainText("BOTW", name))
+                android.widget.Toast.makeText(c, name, android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+        head.addView(copy)
         head.addView(close)
         val max = minOf(c.px(230), resources.displayMetrics.heightPixels * 2 / 5)
         val scroll = object : ScrollView(c) {
@@ -44,6 +66,7 @@ class DetailCard(context: Context, onClose: () -> Unit) : LinearLayout(context) 
                 super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(max, View.MeasureSpec.AT_MOST))
         }
         val content = LinearLayout(c).apply { orientation = VERTICAL }
+        content.addView(rows)
         content.addView(photo, LayoutParams(-1, -2))
         content.addView(body)
         scroll.addView(content)
@@ -81,8 +104,14 @@ class DetailCard(context: Context, onClose: () -> Unit) : LinearLayout(context) 
         current = m
         if (m == null) { visibility = View.GONE; return }
         title.text = m.name
-        val lines = ArrayList<String>()
-        badge.text = if (m.cat == "dragon") t("Jalur Naga", "Dragon Path") else Data.categoryName(context, m.cat)
+        rows.removeAllViews()
+        val dragon = m.cat == "dragon"
+        badge.text = if (dragon) t("Jalur Naga", "Dragon Path") else Data.categoryName(context, m.cat)
+        if (m.region.isNotEmpty()) row(t("Wilayah", "Region"), m.region)
+        if (m.tower.isNotEmpty()) row(t("Wilayah Tower", "Tower area"), m.tower)
+        if (m.x >= 0 && !dragon) row(t("Koordinat", "Coordinates"),
+            "X ${Math.round((m.x - 12000) / 2)} · Z ${Math.round((m.y - 10000) / 2)}")
+        if (m.kind.isNotEmpty()) row(if (m.cat == "shrine") "Trial" else t("Jenis", "Type"), m.kind)
         val seed = if (m.cat == "seed") korok.optJSONArray(m.id) else null
         val picture = seed?.let {
             try {
@@ -91,15 +120,9 @@ class DetailCard(context: Context, onClose: () -> Unit) : LinearLayout(context) 
         }
         photo.setImageBitmap(picture)
         photo.visibility = if (picture == null) View.GONE else View.VISIBLE
-        if (seed != null) lines.add(t("Solusi: ", "Solution: ") + seed.optString(1))
-        if (m.kind.isNotEmpty()) lines.add(t("Jenis: ", "Type: ") + m.kind)
-        if (m.region.isNotEmpty()) lines.add(t("Wilayah: ", "Region: ") + m.region)
-        if (m.tower.isNotEmpty()) lines.add(t("Wilayah Tower: ", "Tower area: ") + m.tower)
-        if (m.x >= 0) lines.add(t("Koordinat: ", "Coordinates: ") +
-            "${Math.round((m.x - 12000) / 2)}, ${Math.round((m.y - 10000) / 2)}")
-        val desc = if (Data.english(context)) m.descEn else m.descId
-        if (desc.isNotEmpty()) lines.add("\n" + desc)
-        body.text = lines.joinToString("\n")
+        if (seed != null) row(t("Solusi", "Solution"), seed.optString(if (Data.english(context)) 1 else 2))
+        body.text = if (Data.english(context)) m.descEn else m.descId
+        body.visibility = if (body.text.isEmpty()) View.GONE else View.VISIBLE
         mark.visibility = if (m.doneKey.isEmpty()) View.GONE else View.VISIBLE
         mark.text = when (m.doneKey) {
             in Data.saved(context) -> t("✓ Selesai (dari save)", "✓ Completed (from save)")
