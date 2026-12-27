@@ -20,6 +20,11 @@ class DetailCard(context: Context, onClose: () -> Unit) : LinearLayout(context) 
 
     private val badge = TextView(context).apply { textSize = 13f; setTextColor(0xFF4DE1C8.toInt()) }
 
+    private val photo = android.widget.ImageView(context).apply { adjustViewBounds = true }
+    private val korok by lazy {
+        org.json.JSONObject(context.assets.open("app/extra.json").bufferedReader().use { it.readText() }).getJSONObject("korok")
+    }
+
     init {
         val c = context
         val close = TextView(c).apply {
@@ -33,12 +38,15 @@ class DetailCard(context: Context, onClose: () -> Unit) : LinearLayout(context) 
         head.addView(badge)
         head.addView(View(c), LayoutParams(0, 1, 1f))
         head.addView(close)
-        val max = c.px(150)
+        val max = minOf(c.px(230), resources.displayMetrics.heightPixels * 2 / 5)
         val scroll = object : ScrollView(c) {
             override fun onMeasure(w: Int, h: Int) =
                 super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(max, View.MeasureSpec.AT_MOST))
         }
-        scroll.addView(body)
+        val content = LinearLayout(c).apply { orientation = VERTICAL }
+        content.addView(photo, LayoutParams(-1, -2))
+        content.addView(body)
+        scroll.addView(content)
         orientation = VERTICAL
         background = android.graphics.drawable.GradientDrawable().apply {
             setColor(0xF50D1224.toInt()); cornerRadius = c.px(16).toFloat(); setStroke(c.px(1), 0xFF3D6478.toInt())
@@ -74,7 +82,16 @@ class DetailCard(context: Context, onClose: () -> Unit) : LinearLayout(context) 
         if (m == null) { visibility = View.GONE; return }
         title.text = m.name
         val lines = ArrayList<String>()
-        badge.text = Data.categoryName(context, m.cat)
+        badge.text = if (m.cat == "dragon") t("Jalur Naga", "Dragon Path") else Data.categoryName(context, m.cat)
+        val seed = if (m.cat == "seed") korok.optJSONArray(m.id) else null
+        val picture = seed?.let {
+            try {
+                context.assets.open("app/assets/korok/" + it.getString(0)).use { s -> android.graphics.BitmapFactory.decodeStream(s) }
+            } catch (e: Exception) { null }
+        }
+        photo.setImageBitmap(picture)
+        photo.visibility = if (picture == null) View.GONE else View.VISIBLE
+        if (seed != null) lines.add(t("Solusi: ", "Solution: ") + seed.optString(1))
         if (m.kind.isNotEmpty()) lines.add(t("Jenis: ", "Type: ") + m.kind)
         if (m.region.isNotEmpty()) lines.add(t("Wilayah: ", "Region: ") + m.region)
         if (m.tower.isNotEmpty()) lines.add(t("Wilayah Tower: ", "Tower area: ") + m.tower)

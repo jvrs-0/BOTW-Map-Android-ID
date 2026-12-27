@@ -173,7 +173,7 @@ class MapView(context: Context) : View(context) {
         }
         val hit = best
         when {
-            hit == null -> select(null)
+            hit == null -> select(dragonAt(x, y))
             // kelompok: perbesar dulu sampai terpisah
             hit.second[0] > 1 && scale < 1.45f -> {
                 follow = false
@@ -378,6 +378,30 @@ class MapView(context: Context) : View(context) {
     }
 
     private val dragonPoints = HashMap<Int, FloatArray>()
+
+    /** Ketukan pada jalur atau kepala naga. Titik jalur sudah disiapkan oleh drawDragons. */
+    private fun dragonAt(tx: Float, ty: Float): Marker? {
+        val all = extra.getJSONArray("dragons")
+        var best: Marker? = null
+        var bestD = 18 * dp
+        for (i in 0 until all.length()) {
+            val d = all.getJSONObject(i)
+            val routes = d.getJSONArray("r")
+            val s = d.getJSONArray("s")
+            val head = hypot(ox + s.getDouble(0).toFloat() * scale - tx, oy + s.getDouble(1).toFloat() * scale - ty)
+            for (j in 0 until routes.length()) {
+                val p = dragonPoints[i * 100 + j] ?: continue
+                var near = if (j == 0) head else Float.MAX_VALUE
+                for (k in p.indices step 2) near = minOf(near, hypot(ox + p[k] * scale - tx, oy + p[k + 1] * scale - ty))
+                if (near >= bestD) continue
+                bestD = near
+                val r = routes.getJSONObject(j)
+                best = Marker("", "dragon", r.getString("n"), (tx - ox) / scale, (ty - oy) / scale, "icons_46.png",
+                    descEn = r.getString("de"), descId = r.getString("di"))
+            }
+        }
+        return best
+    }
 
     private fun drawRegions(c: Canvas) {
         if (scale > minScale() * 3) return

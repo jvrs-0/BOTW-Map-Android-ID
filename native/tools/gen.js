@@ -113,7 +113,28 @@ fs.writeFileSync(path.join(out, 'native.json'), JSON.stringify({ markers, quests
 const count = f => markers.filter(f).length;
 console.log(`${markers.length} penanda, ${count(m => m.di)} punya deskripsi quest, ${count(m => m.r)} punya wilayah, ${count(m => /[\u4e00-\u9fff]/.test(m.n))} nama masih Mandarin`);
 
+const META = new Function('return ' + read('app/js/map.js').match(/const MAP = (\{\s*dinraal:[\s\S]*?\n    \});/)[1])();
+const PART = { Horn: 'Tanduk', 'Mouth / Fang': 'Mulut / Taring', Fang: 'Taring', Claw: 'Cakar', Body: 'Badan', Scale: 'Badan' };
+const TIP = { dinraal: 'Pakai Flamebreaker armor atau Fireproof Elixir.', farosh: 'Pakai Rubber armor, Thunder Helm, atau Electro Elixir.', naydra: 'Pakai pakaian hangat atau Spicy Elixir.' };
+function info(d, t) {
+  const m = META[d.color];
+  const text = id => [
+    `${t.en}`,
+    `${id ? 'Elemen' : 'Element'}: ${m.elem.en}`,
+    `${id ? 'Panjang' : 'Length'}: ${(t.lengthM / 1000).toFixed(1)} km · ${id ? 'Ketinggian' : 'Altitude'}: ${t.altRange.join(' ~ ')} m`,
+    '',
+    'Drop:\n' + m.drops.map(x => `• ${x.en} (${id ? PART[x.partEn] || x.partEn : x.partEn})`).join('\n'),
+    '',
+    `${id ? 'Syarat: Selesaikan' : 'Requires:'} "${m.prereq.questEn}"`,
+    `${id ? 'Spot terbaik' : 'Best spots'}:\n• ${m.line1.en}\n• ${m.line2.en}`,
+    '',
+    `Tips: ${id ? TIP[d.color] : m.tip.en}`
+  ].join('\n');
+  return { n: d.color[0].toUpperCase() + d.color.slice(1), de: text(false), di: text(true) };
+}
 const dr = global_('app/js/dragon_paths.js', 'DRAGON_PATHS').items.map(d => ({ c: d.color, s: d.start,
-  r: d.routes.map(t => ({ p: t.points.flat(), e: !t.closed && t.end ? t.end : null })) }));
+  r: d.routes.map(t => ({ p: t.points.flat(), e: !t.closed && t.end ? t.end : null, ...info(d, t) })) }));
+const korok = Object.fromEntries(global_('app/js/koroks.js', 'BOTW_KOROKS').items.map(k => [k.id, [k.img, k.hint_en]]));
+console.log('foto korok cocok:', markers.filter(m => m.c === 'seed' && korok[m.id]).length);
 const rg = global_('app/js/regions.js', 'BOTW_REGIONS').filter(r => r.lv === 'r1').map(r => [r.en, ...r.px]);
-fs.writeFileSync(path.join(out, 'extra.json'), JSON.stringify({ dragons: dr, regions: rg }));
+fs.writeFileSync(path.join(out, 'extra.json'), JSON.stringify({ dragons: dr, regions: rg, korok }));

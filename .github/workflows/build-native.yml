@@ -14,7 +14,7 @@ jobs:
         run: |
           D=native/app/src/main/assets/app
           mkdir -p $D/assets
-          cp -r app/assets/tiles app/assets/icons $D/assets/
+          cp -r app/assets/tiles app/assets/icons app/assets/korok $D/assets/
           node native/tools/gen.js
           # ikon yang sudah ditajamkan menimpa ikon asli yang kecil
           cp native/icons/*.png $D/assets/icons/

@@ -31,6 +31,8 @@ class MainActivity : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        // gambar sampai ke area notch (1 = SHORT_EDGES)
+        if (Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = 1 }
         token = Data.prefs(this).getString("token", "") ?: ""
         map = MapView(this)
         poller = Poller(this, map)
@@ -95,8 +97,7 @@ class MainActivity : Activity() {
         map.onSelect = { card.show(it) }
 
         val screen = resources.displayMetrics.widthPixels
-        setContentView(FrameLayout(this).apply {
-            addView(map)
+        val ui = FrameLayout(this).apply {
             addView(side, FrameLayout.LayoutParams(-2, -2, Gravity.END or Gravity.BOTTOM).apply { setMargins(0, 0, dp(8), dp(8)) })
             addView(top, FrameLayout.LayoutParams(-1, dp(56), Gravity.TOP).apply { setMargins(dp(6), dp(6), dp(6), 0) })
             addView(context.chip("▥  Progres", 0xFF9BE4F5.toInt()) { showPanel(true); panel.showProgress() },
@@ -108,9 +109,29 @@ class MainActivity : Activity() {
                 setMargins(dp(8), dp(8), dp(72), dp(64))
             })
             addView(panel, FrameLayout.LayoutParams(minOf(dp(320), screen - dp(48)), -1, Gravity.START).apply { setMargins(dp(6), dp(68), 0, dp(6)) })
+        }
+        // peta penuh sampai tepi; tombol dan kartu tetap di luar notch
+        if (Build.VERSION.SDK_INT >= 28) ui.setOnApplyWindowInsetsListener { v, insets ->
+            val c = insets.displayCutout
+            v.setPadding(c?.safeInsetLeft ?: 0, c?.safeInsetTop ?: 0, c?.safeInsetRight ?: 0, c?.safeInsetBottom ?: 0)
+            insets
+        }
+        setContentView(FrameLayout(this).apply {
+            addView(map)
+            addView(ui)
         })
         arrange()
         if (token.isEmpty()) askToken()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // layar penuh: bar status dan navigasi disembunyikan, muncul sebentar kalau digeser
+        @Suppress("DEPRECATION")
+        if (hasFocus) window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+            View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
     }
 
     private fun settings() {
