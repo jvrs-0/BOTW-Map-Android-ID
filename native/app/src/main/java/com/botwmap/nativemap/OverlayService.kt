@@ -243,7 +243,7 @@ class OverlayService : Service() {
             onClose = { panel.visibility = View.GONE })
         panel.visibility = View.GONE
         sheet.addView(panel, FrameLayout.LayoutParams(dp(250), -1, Gravity.START).apply { topMargin = dp(36) })
-        card = DetailCard(ui, "overlay") { map.select(null) }
+        card = DetailCard(ui, map, "overlay") { map.select(null) }
         card.minTop = dp(36)
         // disisakan ruang di bawah untuk tombol ubah ukuran jendela
         card.home = { FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { bottomMargin = dp(32) } }

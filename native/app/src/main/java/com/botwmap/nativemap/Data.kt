@@ -28,6 +28,20 @@ class Material(val id: String, val name: String, val cat: String, val points: In
 class Equip(val key: String, val name: String, val type: String, val atk: Int, val dur: Int, val def: Int,
             val spots: IntArray)
 
+/** Penanda untuk satu perlengkapan; x < 0 berarti tanpa lokasi peti. */
+fun Equip.marker(context: Context): Marker {
+    val en = Data.english(context)
+    val stats = listOfNotNull(
+        if (atk > 0) "${if (en) "Attack" else "Serang"} $atk" else null,
+        if (def > 0) "${if (en) "Defense" else "Tahan"} $def" else null,
+        if (dur > 0) "${if (en) "Durability" else "Daya tahan"} $dur" else null
+    ).joinToString(" · ")
+    val has = spots.size >= 2
+    val note = if (has) "" else if (en) "No chest location in the data." else "Lokasi peti tidak ada di data."
+    return Marker("e:$key", "equip", name, if (has) spots[0].toFloat() else -1f, if (has) spots[1].toFloat() else -1f,
+        "", kind = stats, descEn = note, descId = note)
+}
+
 class Db(val markers: List<Marker>, val quests: List<Quest>, val materials: List<Material>,
          val equips: List<Equip>, val flags: JSONObject)
 

@@ -88,7 +88,7 @@ class MainActivity : Activity() {
             put(right, zoomPill, px(80), px(44))
         }
 
-        card = DetailCard(this, "app") { map.select(null) }
+        card = DetailCard(this, map, "app") { map.select(null) }
         card.home = {
             val width = minOf(px(340), resources.displayMetrics.widthPixels - px(72))
             FrameLayout.LayoutParams(width, -2, Gravity.START or Gravity.BOTTOM).apply {

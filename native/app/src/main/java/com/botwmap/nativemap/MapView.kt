@@ -19,6 +19,12 @@ import kotlin.math.hypot
 import kotlin.math.log2
 
 class MapView(context: Context) : View(context) {
+    // dipakai bersama aplikasi dan overlay: tujuan navigasi tidak hilang saat pindah
+    private companion object {
+        var nav: Marker? = null
+        var collecting = false
+        var popped: Marker? = null
+    }
     private val dp = resources.displayMetrics.density
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private var scale = 0f
@@ -57,6 +63,7 @@ class MapView(context: Context) : View(context) {
         done = Data.done(context)
         hideDone = Data.hideDone(context)
         mats = selectedMaterials()
+        advanceNav()
         invalidate()
     }
     private var drawn: List<Pair<Marker, IntArray>> = emptyList()
@@ -182,6 +189,122 @@ class MapView(context: Context) : View(context) {
             else -> select(hit.first)
         }
     }
+    private fun key(m: Marker) = when {
+        m.id.isNotEmpty() -> m.id
+        m.quest.isNotEmpty() -> "q:" + m.quest
+        else -> m.cat + m.name + m.descEn
+    }
+
+    private fun number(name: String) = name.filter { it.isDigit() }.toIntOrNull() ?: 0
+
+    /** Kartu lain yang sejenis, untuk tombol sebelumnya dan berikutnya. */
+    private fun siblings(m: Marker): List<Pair<Marker, IntArray>> {
+        val none = IntArray(0)
+        return when {
+            m.cat == "dragon" -> dragonList().map { it to none }
+            m.cat == "equip" -> {
+                val type = db.equips.firstOrNull { "e:" + it.key == m.id }?.type
+                db.equips.filter { it.type == type }.map { it.marker(context) to it.spots }
+            }
+            m.id.isEmpty() -> db.quests.filter { it.cat + "quest" == m.cat }.map { it.marker() to none }
+            else -> markers.filter { it.cat == m.cat && !(hideDone && it.doneKey in done && key(it) != key(m)) }
+                .sortedWith(compareBy<Marker>({ number(it.name) }, { it.name })).map { it to none }
+        }
+    }
+
+    fun step(m: Marker, dir: Int) {
+        val list = siblings(m)
+        val i = list.indexOfFirst { key(it.first) == key(m) }
+        if (i < 0 || list.size < 2) return
+        val (next, extra) = list[(i + dir + list.size) % list.size]
+        focus(next, extra)
+        // kartu ada di bawah, jadi penanda ditaruh agak ke atas
+        if (next.x >= 0 && extra.size <= 2) {
+            oy = height * 0.25f - next.y * scale
+            invalidate()
+        }
+    }
+
+    val hasLink get() = link != null
+    fun isNav(m: Marker) = !collecting && nav?.let { key(it) == key(m) } == true
+    fun isCollecting(m: Marker) = collecting && nav?.cat == m.cat
+
+    fun toggleNav(m: Marker) {
+        val stop = isNav(m)
+        collecting = false
+        nav = if (stop) null else m
+        popped = null
+        invalidate()
+    }
+
+    /** Menuju penanda sejenis yang belum selesai satu per satu. */
+    fun toggleCollect(m: Marker) {
+        if (isCollecting(m)) {
+            collecting = false
+            nav = null
+        } else {
+            collecting = true
+            nav = if (m.doneKey in done) nearest(m.cat) else m
+        }
+        popped = m
+        invalidate()
+    }
+
+    private fun nearest(cat: String): Marker? {
+        val p = link ?: return null
+        return markers.filter { it.cat == cat && it.doneKey !in done }.minByOrNull { hypot(it.x - p.x, it.y - p.y) }
+    }
+
+    private fun advanceNav() {
+        val n = nav ?: return
+        if (n.doneKey.isEmpty() || n.doneKey !in done) return
+        nav = if (collecting) nearest(n.cat) else null
+        if (nav == null) collecting = false
+    }
+
+    /** Dalam 50 m dari tujuan, kartunya dibuka sekali. */
+    private fun arrive() {
+        // di minimap kartu tidak dibuka sendiri, supaya tidak menutupi game
+        if (width <= 260 * dp) return
+        val n = nav ?: return
+        val p = link ?: return
+        if (selected != null || popped === n || hypot(n.x - p.x, n.y - p.y) > 100f) return
+        popped = n
+        select(n)
+    }
+
+    private val navPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    private fun drawNav(c: Canvas) {
+        val n = nav ?: return
+        val p = link ?: return
+        val x1 = ox + p.x * scale
+        val y1 = oy + p.y * scale
+        val x2 = ox + n.x * scale
+        val y2 = oy + n.y * scale
+        val line = Path().apply { moveTo(x1, y1); lineTo(x2, y2) }
+        navPaint.style = Paint.Style.STROKE
+        navPaint.pathEffect = null
+        navPaint.strokeWidth = 5 * dp
+        navPaint.color = Color.parseColor("#C0100C08")
+        c.drawPath(line, navPaint)
+        navPaint.strokeWidth = 3 * dp
+        navPaint.color = Color.parseColor("#7CE08A")
+        navPaint.pathEffect = DashPathEffect(floatArrayOf(10 * dp, 6 * dp), 0f)
+        c.drawPath(line, navPaint)
+        navPaint.pathEffect = null
+        c.drawCircle(x2, y2, 16 * dp, navPaint)
+        val text = "${Math.round(hypot(n.x - p.x, n.y - p.y) / 2)} m"
+        navPaint.textSize = 14 * dp
+        navPaint.textAlign = Paint.Align.CENTER
+        navPaint.style = Paint.Style.STROKE
+        navPaint.color = Color.parseColor("#E0100C08")
+        c.drawText(text, x2, y2 - 22 * dp, navPaint)
+        navPaint.style = Paint.Style.FILL
+        navPaint.color = Color.WHITE
+        c.drawText(text, x2, y2 - 22 * dp, navPaint)
+    }
+
     fun followLink() { follow = true; center(); invalidate() }
     fun setLink(x: Float, y: Float) {
         // Link diam: tidak perlu menggambar ulang
@@ -199,6 +322,7 @@ class MapView(context: Context) : View(context) {
             }
         }
         if (follow) center()
+        arrive()
         invalidate()
     }
 
@@ -285,6 +409,7 @@ class MapView(context: Context) : View(context) {
         drawMaterials(c)
         drawSpots(c)
         drawSelected(c)
+        drawNav(c)
         drawLink(c)
         val now = Math.round(scale / minScale() * 100)
         if (now != percent) { percent = now; post { onZoom?.invoke(now) } }
@@ -378,6 +503,22 @@ class MapView(context: Context) : View(context) {
     }
 
     private val dragonPoints = HashMap<Int, FloatArray>()
+
+    private fun dragonList(): List<Marker> {
+        val all = extra.getJSONArray("dragons")
+        val out = ArrayList<Marker>()
+        for (i in 0 until all.length()) {
+            val d = all.getJSONObject(i)
+            val s = d.getJSONArray("s")
+            val routes = d.getJSONArray("r")
+            for (j in 0 until routes.length()) {
+                val r = routes.getJSONObject(j)
+                out.add(Marker("", "dragon", r.getString("n"), s.getDouble(0).toFloat(), s.getDouble(1).toFloat(),
+                    "icons_46.png", descEn = r.getString("de"), descId = r.getString("di")))
+            }
+        }
+        return out
+    }
 
     /** Ketukan pada jalur atau kepala naga. Titik jalur sudah disiapkan oleh drawDragons. */
     private fun dragonAt(tx: Float, ty: Float): Marker? {

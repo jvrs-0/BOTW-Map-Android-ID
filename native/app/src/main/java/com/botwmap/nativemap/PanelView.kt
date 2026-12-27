@@ -251,13 +251,7 @@ class PanelView(
                 ).joinToString(" · ")
                 val places = e.spots.size / 2
                 out.add(Row(e.name, stats + if (places > 0) " · $places " + t("peti", "chests") else "",
-                    trailing = if (ok) "✓" else "", onClick = {
-                        val x = if (places > 0) e.spots[0].toFloat() else -1f
-                        val y = if (places > 0) e.spots[1].toFloat() else -1f
-                        val note = if (places > 0) "" else t("Lokasi peti tidak ada di data.", "No chest location in the data.")
-                        onFocus(Marker("e:${e.key}", "equip", e.name, x, y, "", kind = stats,
-                            descEn = note, descId = note), e.spots)
-                    }))
+                    trailing = if (ok) "✓" else "", onClick = { onFocus(e.marker(context), e.spots) }))
             }
         }
         return out
