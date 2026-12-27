@@ -18,13 +18,6 @@ import kotlin.math.hypot
 import kotlin.math.log2
 import kotlin.math.roundToInt
 
-private class Marker(val x: Float, val y: Float, val icon: String)
-
-private val ICONS = ("tower:01 shrine:03 beast:31 lab:05 seed:04 memory:28 treasure:14 stable:10 village:08 " +
-    "inn:07 store:06 armor:09 dye:11 jewelry:33 settlement:34 pot:16 raft:26 talus:20 hinox:12 lynel:24 " +
-    "guardian:35 mainquest:31 shrinequest:30 sidequest:05 objective:32")
-    .split(" ").associate { it.substringBefore(':') to "icons_${it.substringAfter(':')}.png" }
-
 class MapView(context: Context) : View(context) {
     private val dp = resources.displayMetrics.density
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -32,7 +25,6 @@ class MapView(context: Context) : View(context) {
     private var ox = 0f
     private var oy = 0f
     private var follow = false
-    private var showMarkers = true
     private var link: PointF? = null
     private var heading: Float? = null
     private var anchor: PointF? = null
@@ -47,18 +39,28 @@ class MapView(context: Context) : View(context) {
         val t = context.assets.open("app/assets/tiles/tiles_idx.js").bufferedReader().use { it.readText() }
         JSONObject(t.substring(t.indexOf('{'), t.lastIndexOf('}') + 1))
     }
-    private val markers: List<Marker> by lazy {
-        val t = context.assets.open("app/js/data.js").bufferedReader().use { it.readText() }
-        val a = JSONObject(t.substring(t.indexOf('{'), t.lastIndexOf('}') + 1)).getJSONArray("markers")
-        (0 until a.length()).map { i ->
-            val m = a.getJSONObject(i)
-            val px = m.getJSONArray("px")
-            val cat = m.getString("cat")
-            val own = m.optJSONObject("extra")?.optString("icon").orEmpty()
-            Marker(px.getDouble(0).toFloat(), px.getDouble(1).toFloat(),
-                own.ifEmpty { ICONS[cat] ?: "$cat.png" })
-        }
+    private val markers = Data.markers(context)
+    private var hidden = Data.hidden(context)
+    private var drawn: List<Pair<Marker, IntArray>> = emptyList()
+    private var selected: Marker? = null
+    var onSelect: ((Marker?) -> Unit)? = null
+
+    // disimpan sebagai field: SharedPreferences hanya memegang referensi lemah
+    private val prefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == "hidden") { hidden = Data.hidden(context); invalidate() }
     }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        Data.prefs(context).registerOnSharedPreferenceChangeListener(prefsListener)
+        hidden = Data.hidden(context)
+    }
+
+    override fun onDetachedFromWindow() {
+        Data.prefs(context).unregisterOnSharedPreferenceChangeListener(prefsListener)
+        super.onDetachedFromWindow()
+    }
+
     private val icons = HashMap<String, Bitmap?>()
 
     private fun icon(name: String) = icons.getOrPut(name) {
@@ -115,13 +117,50 @@ class MapView(context: Context) : View(context) {
         ox = fx - (fx - ox) * next / scale
         oy = fy - (fy - oy) * next / scale
         scale = next
+        if (follow) center()
         invalidate()
     }
 
     fun zoomBy(factor: Float) = zoomAt(factor, width / 2f, height / 2f)
-    fun toggleMarkers() { showMarkers = !showMarkers; invalidate() }
+
+    fun select(m: Marker?) {
+        selected = m
+        onSelect?.invoke(m)
+        invalidate()
+    }
+
+    /** Lompat ke penanda (dari pencarian). */
+    fun focus(m: Marker) {
+        scroller.forceFinished(true)
+        follow = false
+        scale = maxOf(scale, 0.5f)
+        ox = width / 2f - m.x * scale
+        oy = height / 2f - m.y * scale
+        select(m)
+    }
+
+    private fun tap(x: Float, y: Float) {
+        var best: Pair<Marker, IntArray>? = null
+        var bestD = 22 * dp
+        for (p in drawn) {
+            val d = hypot(ox + p.first.x * scale - x, oy + p.first.y * scale - y)
+            if (d < bestD) { best = p; bestD = d }
+        }
+        val hit = best
+        when {
+            hit == null -> select(null)
+            // kelompok: perbesar dulu sampai terpisah
+            hit.second[0] > 1 && scale < 2.9f -> {
+                follow = false
+                zoomAt(2f, ox + hit.first.x * scale, oy + hit.first.y * scale)
+            }
+            else -> select(hit.first)
+        }
+    }
     fun followLink() { follow = true; center(); invalidate() }
     fun setLink(x: Float, y: Float) {
+        // Link diam: tidak perlu menggambar ulang
+        if (link?.let { it.x == x && it.y == y } == true) return
         link = PointF(x, y)
         // arah dari gerakan, sama seperti live.js: 0 = timur, searah jarum jam
         val a = anchor
@@ -183,6 +222,10 @@ class MapView(context: Context) : View(context) {
             scroller.forceFinished(true)
             return true
         }
+        override fun onSingleTapUp(e: MotionEvent): Boolean {
+            tap(e.x, e.y)
+            return true
+        }
         override fun onFling(a: MotionEvent?, b: MotionEvent, vx: Float, vy: Float): Boolean {
             if (pinch.isInProgress) return false
             // batas: tengah layar tidak keluar dari peta
@@ -211,7 +254,8 @@ class MapView(context: Context) : View(context) {
     override fun onDraw(c: Canvas) {
         c.drawColor(Color.parseColor("#0B1020"))
         drawTiles(c)
-        if (showMarkers) drawMarkers(c)
+        drawMarkers(c)
+        drawSelected(c)
         drawLink(c)
     }
 
@@ -241,6 +285,7 @@ class MapView(context: Context) : View(context) {
         val used = HashMap<Long, IntArray>()
         val shown = ArrayList<Pair<Marker, IntArray>>()
         for (m in markers) {
+            if (m.cat in hidden) continue
             val sx = ox + m.x * scale
             val sy = oy + m.y * scale
             if (sx < -cell || sy < -cell || sx > width + cell || sy > height + cell) continue
@@ -252,6 +297,7 @@ class MapView(context: Context) : View(context) {
             used[key] = n
             shown.add(m to n)
         }
+        drawn = shown
         paint.textSize = 11 * dp
         paint.textAlign = Paint.Align.CENTER
         val half = 13 * dp
@@ -272,6 +318,25 @@ class MapView(context: Context) : View(context) {
                 c.drawText(n[0].toString(), sx + half, sy - half + 4 * dp, paint)
             }
         }
+    }
+
+    private fun drawSelected(c: Canvas) {
+        val m = selected ?: return
+        val sx = ox + m.x * scale
+        val sy = oy + m.y * scale
+        paint.color = Color.parseColor("#E60B1020")
+        c.drawCircle(sx, sy, 19 * dp, paint)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 2 * dp
+        paint.color = Color.parseColor("#FFD54A")
+        c.drawCircle(sx, sy, 19 * dp, paint)
+        paint.style = Paint.Style.FILL
+        paint.color = Color.WHITE
+        val bmp = icon(m.icon) ?: return
+        val half = 14 * dp
+        val w = half * bmp.width / maxOf(bmp.width, bmp.height)
+        val h = half * bmp.height / maxOf(bmp.width, bmp.height)
+        c.drawBitmap(bmp, null, RectF(sx - w, sy - h, sx + w, sy + h), paint)
     }
 
     private fun drawLink(c: Canvas) {

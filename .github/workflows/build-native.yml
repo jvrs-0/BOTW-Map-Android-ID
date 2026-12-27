@@ -13,9 +13,9 @@ jobs:
       - name: Copy assets
         run: |
           D=native/app/src/main/assets/app
-          mkdir -p $D/assets $D/js
+          mkdir -p $D/assets
           cp -r app/assets/tiles app/assets/icons $D/assets/
-          cp app/js/data.js $D/js/
+          node native/tools/gen.js
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
