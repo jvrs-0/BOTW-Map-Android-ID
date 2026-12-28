@@ -31,6 +31,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        window.attributes = window.attributes.apply { preferredRefreshRate = Data.prefs(this@MainActivity).getInt("adv_hz", 0).toFloat() }
         // gambar sampai ke area notch (1 = SHORT_EDGES)
         if (Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = 1 }
         token = Data.prefs(this).getString("token", "") ?: ""

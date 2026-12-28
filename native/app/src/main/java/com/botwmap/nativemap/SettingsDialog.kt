@@ -107,6 +107,30 @@ class SettingsDialog(
         )
     }
 
+    private fun LinearLayout.sizes(title: String, key: String) {
+        val size = prefs.getInt(key, 100)
+        section(title, listOf(80 to t("Kecil", "Small"), 100 to t("Sedang", "Medium"), 140 to t("Besar", "Large")).map { (v, label) ->
+            option(label, size == v) { prefs.edit().putInt(key, v).apply() }
+        }, 3)
+    }
+
+    private fun advanced(body: LinearLayout) {
+        val hz = prefs.getInt("adv_hz", 0)
+        body.section(t("Refresh rate peta", "Map refresh rate"), listOf(0, 60, 90, 120).map { v ->
+            option(if (v == 0) t("Sistem", "System") else "${v}Hz", hz == v) {
+                prefs.edit().putInt("adv_hz", v).apply()
+                activity.window.attributes = activity.window.attributes.apply { preferredRefreshRate = v.toFloat() }
+            }
+        }, 4)
+        body.section(t("Bidang pandang", "View cone"), listOf(toggleOff(t("Tampilkan", "Show"), "layer_cone")), 1)
+        body.sizes(t("Panah Link", "Link arrow"), "layer_arrow")
+        body.sizes(t("Teks nama penanda", "Marker name text"), "layer_textsize")
+        body.sizes(t("Teks nama wilayah", "Region name text"), "layer_regionsize")
+    }
+
+    private fun toggleOff(label: String, key: String) =
+        option(label, prefs.getBoolean(key, false)) { prefs.edit().putBoolean(key, !prefs.getBoolean(key, false)).apply() }
+
     private fun build() {
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -171,7 +195,7 @@ class SettingsDialog(
                     option(t("Hapus Jejak", "Clear trail"), false) { Trail.points.clear(); prefs.edit().putLong("name_redraw", System.nanoTime()).apply() }
                 ))
             }
-            else -> {
+            2 -> {
                 body.section(t("Progres dari save", "Save progress"), listOf(
                     option(t("Muat Save", "Load save"), false) { leave(onSave) },
                     option(t("Hapus data save", "Clear save data"), false) {
@@ -200,17 +224,23 @@ class SettingsDialog(
                 ), 1)
             }
         }
+        if (tab == 3) advanced(body)
         val scroll = ScrollView(activity).apply { addView(body) }
         val max = activity.resources.displayMetrics.heightPixels * 55 / 100
         root.addView(object : android.widget.FrameLayout(activity) {
             override fun onMeasure(w: Int, h: Int) =
                 super.onMeasure(w, android.view.View.MeasureSpec.makeMeasureSpec(max, android.view.View.MeasureSpec.AT_MOST))
         }.apply { addView(scroll) })
+        if (tab != 3) root.addView(text(t("Pengaturan lanjutan lainnya", "More advanced settings"), 0xFF8FA6C4.toInt(), 13f).apply {
+            setPadding(0, px(12), 0, 0)
+            setOnClickListener { tab = 3; build() }
+        })
         root.addView(text(t("Kembalikan ke Default", "Restore defaults"), 0xFF8FA6C4.toInt(), 13f).apply {
             gravity = Gravity.END
             setPadding(0, px(12), 0, 0)
             setOnClickListener {
-                prefs.edit().remove("hideDone").remove("keepDone").remove("layer_region").remove("layer_dragon").remove("layer_drops").remove("layer_iconsize").apply()
+                prefs.edit().remove("hideDone").remove("keepDone").remove("layer_region").remove("layer_dragon").remove("layer_drops").remove("layer_iconsize").remove("layer_arrow").remove("layer_cone")
+                    .remove("layer_textsize").remove("layer_regionsize").remove("adv_hz").apply()
                 build()
             }
         })

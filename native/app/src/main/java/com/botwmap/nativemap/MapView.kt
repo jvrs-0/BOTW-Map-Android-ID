@@ -584,7 +584,7 @@ class MapView(context: Context) : View(context) {
     private fun drawRegions(c: Canvas) {
         if (scale > minScale() * 3) return
         val all = extra.getJSONArray("regions")
-        paint.textSize = 14 * dp
+        paint.textSize = 14 * dp * Data.prefs(context).getInt("layer_regionsize", 100) / 100
         paint.textAlign = Paint.Align.CENTER
         paint.typeface = Typeface.DEFAULT_BOLD
         for (i in 0 until all.length()) {
@@ -648,6 +648,7 @@ class MapView(context: Context) : View(context) {
             }
             if (group != null && prefs.getBoolean("name_$group", false) && zoom >= prefs.getInt("zoom_$group", 1600)) {
                 paint.alpha = 255
+                paint.textSize = 11 * dp * prefs.getInt("layer_textsize", 100) / 100
                 paint.style = Paint.Style.STROKE
                 paint.strokeWidth = 3 * dp
                 paint.color = Color.parseColor("#E0101420")
@@ -655,6 +656,7 @@ class MapView(context: Context) : View(context) {
                 paint.style = Paint.Style.FILL
                 paint.color = Color.WHITE
                 c.drawText(m.name, sx, sy + half + 12 * dp, paint)
+                paint.textSize = 11 * dp
             }
             if (n[0] > 1) {
                 paint.color = Color.parseColor("#E60B1020")
@@ -759,9 +761,15 @@ class MapView(context: Context) : View(context) {
         val p = link ?: return
         val sx = ox + p.x * scale
         val sy = oy + p.y * scale
-        val r = 12 * dp
-        paint.color = Color.parseColor("#4DE1FF")
+        val r = 12 * dp * Data.prefs(context).getInt("layer_arrow", 100) / 100
         val h = heading
+        if (h != null && Data.prefs(context).getBoolean("layer_cone", false)) {
+            // bidang pandang: kipas 60 derajat ke arah gerak (0 = timur)
+            val len = r * 6
+            paint.color = Color.parseColor("#40FFFFFF")
+            c.drawArc(RectF(sx - len, sy - len, sx + len, sy + len), h - 30f, 60f, true, paint)
+        }
+        paint.color = Color.parseColor("#4DE1FF")
         if (h == null) {
             // belum bergerak: arah belum diketahui
             c.drawCircle(sx, sy, r * 0.6f, paint)
