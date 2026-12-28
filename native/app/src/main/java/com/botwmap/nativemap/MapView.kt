@@ -73,7 +73,8 @@ class MapView(context: Context) : View(context) {
     // disimpan sebagai field: SharedPreferences hanya memegang referensi lemah
     private val prefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == "hidden" || key == "done_save" || key == "done_manual" || key == "hideDone" || key == "mats") reload()
-        if (key == "keepDone" || key?.startsWith("layer_") == true) { reload(); invalidate() }
+        if (key == "keepDone" || key?.startsWith("layer_") == true ||
+            key?.startsWith("name_") == true || key?.startsWith("done_manual") == true || key == "profile") { reload(); invalidate() }
     }
 
     override fun onAttachedToWindow() {
@@ -321,6 +322,7 @@ class MapView(context: Context) : View(context) {
         // Link diam: tidak perlu menggambar ulang
         if (link?.let { it.x == x && it.y == y } == true) return
         link = PointF(x, y)
+        Trail.add(x, y)
         // arah dari gerakan, sama seperti live.js: 0 = timur, searah jarum jam
         val a = anchor
         if (a == null) anchor = PointF(x, y)
@@ -600,6 +602,8 @@ class MapView(context: Context) : View(context) {
             shown.add(m to n)
         }
         drawn = shown
+        val prefs = Data.prefs(context)
+        val zoom = scale / minScale() * 100
         paint.textSize = 11 * dp
         paint.textAlign = Paint.Align.CENTER
         val half = 13 * dp
@@ -615,6 +619,22 @@ class MapView(context: Context) : View(context) {
                 val h = half * bmp.height / maxOf(bmp.width, bmp.height)
                 c.drawBitmap(bmp, null, RectF(sx - w, sy - h, sx + w, sy + h), paint)
             } else c.drawCircle(sx, sy, 4 * dp, paint)
+            val group = when {
+                m.cat == "treasure" -> "chest"
+                m.cat.contains("quest") || m.cat == "objective" -> "quest"
+                m.cat in listOf("tower", "shrine", "beast", "lab", "fountain") -> "explore"
+                else -> null
+            }
+            if (group != null && prefs.getBoolean("name_$group", false) && zoom >= prefs.getInt("zoom_$group", 1600)) {
+                paint.alpha = 255
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = 3 * dp
+                paint.color = Color.parseColor("#E0101420")
+                c.drawText(m.name, sx, sy + half + 12 * dp, paint)
+                paint.style = Paint.Style.FILL
+                paint.color = Color.WHITE
+                c.drawText(m.name, sx, sy + half + 12 * dp, paint)
+            }
             if (n[0] > 1) {
                 paint.color = Color.parseColor("#E60B1020")
                 c.drawCircle(sx + half, sy - half, 8 * dp, paint)
@@ -694,7 +714,27 @@ class MapView(context: Context) : View(context) {
         c.drawBitmap(bmp, null, RectF(sx - w, sy - h, sx + w, sy + h), paint)
     }
 
+    private fun drawTrail(c: Canvas) {
+        if (!Data.prefs(context).getBoolean("layer_trail", true)) return
+        val line = Path()
+        var last: PointF? = null
+        for (q in Trail.points) {
+            val previous = last
+            // lompatan jauh berarti teleport: jangan disambung
+            if (previous == null || hypot(q.x - previous.x, q.y - previous.y) > 600) line.moveTo(ox + q.x * scale, oy + q.y * scale)
+            else line.lineTo(ox + q.x * scale, oy + q.y * scale)
+            last = q
+        }
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 2.5f * dp
+        paint.color = Color.parseColor("#B04DE1FF")
+        c.drawPath(line, paint)
+        paint.style = Paint.Style.FILL
+        paint.color = Color.WHITE
+    }
+
     private fun drawLink(c: Canvas) {
+        drawTrail(c)
         val p = link ?: return
         val sx = ox + p.x * scale
         val sy = oy + p.y * scale

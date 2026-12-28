@@ -83,6 +83,30 @@ class SettingsDialog(
 
     private fun leave(action: () -> Unit) { dialog.dismiss(); action() }
 
+    private fun newProfile() {
+        val input = android.widget.EditText(activity)
+        AlertDialog.Builder(activity).setTitle(t("Nama profil", "Profile name")).setView(input)
+            .setPositiveButton("OK") { _, _ ->
+                val name = input.text.toString().trim()
+                if (name.isNotEmpty()) {
+                    val names = prefs.getStringSet("profiles", emptySet())!!
+                    prefs.edit().putStringSet("profiles", names + name).putString("profile", name).apply()
+                    build()
+                }
+            }.setNegativeButton(t("Batal", "Cancel"), null).show()
+    }
+
+    private fun names(label: String, group: String): List<TextView> {
+        val on = prefs.getBoolean("name_$group", false)
+        val zoom = prefs.getInt("zoom_$group", 1600)
+        return listOf(
+            option(label, on) { prefs.edit().putBoolean("name_$group", !on).apply() },
+            option("≥$zoom%", false) {
+                prefs.edit().putInt("zoom_$group", if (zoom >= 2000) 800 else if (zoom >= 1600) 2000 else 1600).apply()
+            }
+        )
+    }
+
     private fun build() {
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -129,10 +153,16 @@ class SettingsDialog(
                 }
                 body.section("Token", listOf(option(t("Ubah token Recomp", "Change Recomp token"), false) { leave(onToken) }), 1)
             }
-            1 -> body.section(t("Layer Tambahan", "Extra layers"), listOf(
-                toggle(t("Nama Wilayah", "Region names"), "layer_region"),
-                toggle(t("Jalur Naga", "Dragon paths"), "layer_dragon")
-            ))
+            1 -> {
+                body.section(t("Tampilan Nama", "Marker names"), names(t("Jelajah", "Explore"), "explore") +
+                    names(t("Peti", "Chests"), "chest") + names("Quest", "quest"))
+                body.section(t("Layer Tambahan", "Extra layers"), listOf(
+                    toggle(t("Nama Wilayah", "Region names"), "layer_region"),
+                    toggle(t("Jalur Naga", "Dragon paths"), "layer_dragon"),
+                    toggle(t("Jejak Pemain", "Player trail"), "layer_trail"),
+                    option(t("Hapus Jejak", "Clear trail"), false) { Trail.points.clear(); prefs.edit().putLong("name_redraw", System.nanoTime()).apply() }
+                ))
+            }
             else -> {
                 body.section(t("Progres dari save", "Save progress"), listOf(
                     option(t("Muat Save", "Load save"), false) { leave(onSave) },
@@ -140,10 +170,23 @@ class SettingsDialog(
                         confirm(t("Hapus progres dari save?", "Clear save progress?")) { Data.clearSave(activity) }
                     }
                 ))
+                val current = Data.profile(activity)
+                val names = prefs.getStringSet("profiles", emptySet())!!
+                body.section(t("Profil penanda manual", "Marker profile"), (listOf("") + names.sorted()).map { name ->
+                    option(name.ifEmpty { t("Bawaan", "Default") }, name == current) {
+                        prefs.edit().putString("profile", name).apply()
+                    }
+                } + option(t("+ Baru", "+ New"), false) { newProfile() })
+                if (current.isNotEmpty()) body.section("", listOf(option(t("Hapus profil ini", "Delete this profile"), false) {
+                    confirm(t("Hapus profil $current?", "Delete profile $current?")) {
+                        prefs.edit().remove(Data.manualKey(activity)).remove("profile").putStringSet("profiles", names - current).apply()
+                        build()
+                    }
+                }), 1)
                 body.section(t("Penanda manual", "Manual marks"), listOf(
                     option(t("Kosongkan", "Clear all"), false) {
                         confirm(t("Hapus semua tanda Selesai manual?", "Remove all manual marks?")) {
-                            prefs.edit().remove("done_manual").apply()
+                            prefs.edit().remove(Data.manualKey(activity)).apply()
                         }
                     }
                 ), 1)

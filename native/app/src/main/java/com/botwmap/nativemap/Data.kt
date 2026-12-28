@@ -135,10 +135,13 @@ object Data {
     fun setHideDone(context: Context, on: Boolean) = prefs(context).edit().putBoolean("hideDone", on).apply()
 
     fun saved(context: Context) = set(context, "done_save")
-    fun done(context: Context): Set<String> = saved(context) + set(context, "done_manual")
+    fun done(context: Context): Set<String> = saved(context) + set(context, manualKey(context))
+    // profil bawaan memakai kunci lama, jadi tanda yang sudah ada tidak hilang
+    fun profile(context: Context) = prefs(context).getString("profile", "") ?: ""
+    fun manualKey(context: Context, name: String = profile(context)) = if (name.isEmpty()) "done_manual" else "done_manual:$name"
     fun toggleManual(context: Context, key: String) {
-        val now = set(context, "done_manual")
-        put(context, "done_manual", if (key in now) now - key else now + key)
+        val now = set(context, manualKey(context))
+        put(context, manualKey(context), if (key in now) now - key else now + key)
     }
     fun clearSave(context: Context) = put(context, "done_save", emptySet())
 
