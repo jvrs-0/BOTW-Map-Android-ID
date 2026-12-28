@@ -60,7 +60,7 @@ class DetailCard(context: Context, private val map: MapView, private val slot: S
     init {
         val c = context
         badge.background = c.glass(16, 0xFF2FA892.toInt())
-        badge.setPadding(c.px(14), c.px(5), c.px(14), c.px(5))
+        badge.setPadding(c.px(10), c.px(5), c.px(10), c.px(5))
         val head = LinearLayout(c).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
         badge.setSingleLine()
         badge.ellipsize = android.text.TextUtils.TruncateAt.END
@@ -115,7 +115,7 @@ class DetailCard(context: Context, private val map: MapView, private val slot: S
         mark.gravity = android.view.Gravity.CENTER
         mark.setTextColor(0xFFE8F4FF.toInt())
         mark.background = c.glass(10, 0xFFF2C94C.toInt())
-        mark.textSize = 13f
+        mark.textSize = 12f
         mark.setOnClickListener {
             val m = current ?: return@setOnClickListener
             if (m.doneKey !in Data.saved(context)) {
@@ -130,7 +130,8 @@ class DetailCard(context: Context, private val map: MapView, private val slot: S
             setPadding(c.px(10), c.px(10), c.px(10), c.px(10))
             background = c.glass(10)
         }
-        val foot = LinearLayout(c).apply { gravity = Gravity.END }
+        // tanpa ini tombol dua baris turun sebelah karena diratakan pada baris teks pertama
+        val foot = LinearLayout(c).apply { gravity = Gravity.END; isBaselineAligned = false }
         for (v in listOf(nav, collect, mark))
             foot.addView(v, LayoutParams(0, c.px(48), 1f).apply { marginEnd = c.px(6) })
         foot.addView(corner, LayoutParams(c.px(40), c.px(48)))
@@ -169,7 +170,7 @@ class DetailCard(context: Context, private val map: MapView, private val slot: S
     }
 
     private fun action(run: () -> Unit) = TextView(context).apply {
-        textSize = 13f
+        textSize = 12f
         gravity = Gravity.CENTER
         setTextColor(Color.WHITE)
         background = context.glass(10, 0xFFF2C94C.toInt())
@@ -230,7 +231,7 @@ class DetailCard(context: Context, private val map: MapView, private val slot: S
         val maxW = p.width - p.paddingLeft - p.paddingRight
         val maxH = p.height - p.paddingTop - p.paddingBottom
         if (maxW <= 0 || maxH <= minTop) return
-        val width = w.coerceIn(minOf(context.px(260), maxW), maxW)
+        val width = w.coerceIn(minOf(context.px(300), maxW), maxW)
         val height = if (h > 0) h.coerceIn(minOf(context.px(200), maxH - minTop), maxH - minTop) else 0
         useHeight(height > 0)
         var tall = height
