@@ -298,8 +298,8 @@ class OverlayService : Service() {
         clamp(lp)
         wm.addView(window, lp)
         shownWindow = window
-        // gelembung tidak menggambar peta dan tidak membaca posisi
-        if (newMode == BUBBLE) poller.stop() else poller.start()
+        // gelembung tidak menggambar peta; posisi hanya dibaca kalau sedang navigasi (untuk suara)
+        if (newMode == BUBBLE && !map.navigating) poller.stop() else poller.start()
     }
 
     private fun showBubble() {

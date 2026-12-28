@@ -226,6 +226,7 @@ class MapView(context: Context) : View(context) {
     }
 
     val hasLink get() = link != null
+    val navigating get() = nav != null
     fun isNav(m: Marker) = !collecting && nav?.let { key(it) == key(m) } == true
     fun isCollecting(m: Marker) = collecting && nav?.cat == m.cat
 
@@ -234,6 +235,7 @@ class MapView(context: Context) : View(context) {
         collecting = false
         nav = if (stop) null else m
         popped = null
+        if (stop) Voice.stop() else Voice.start(context, "start_nav", m, link)
         invalidate()
     }
 
@@ -242,9 +244,11 @@ class MapView(context: Context) : View(context) {
         if (isCollecting(m)) {
             collecting = false
             nav = null
+            Voice.stop()
         } else {
             collecting = true
             nav = if (m.doneKey in done) nearest(m.cat) else m
+            nav?.let { Voice.start(context, "start_auto", it, link) }
         }
         popped = m
         invalidate()
@@ -258,14 +262,20 @@ class MapView(context: Context) : View(context) {
     private fun advanceNav() {
         val n = nav ?: return
         if (n.doneKey.isEmpty() || n.doneKey !in done) return
-        nav = if (collecting) nearest(n.cat) else null
-        if (nav == null) collecting = false
+        val next = if (collecting) nearest(n.cat) else null
+        nav = next
+        when {
+            next != null -> Voice.start(context, "next_target", next, link)
+            collecting -> Voice.finished(context)
+            else -> Voice.stop()
+        }
+        if (next == null) collecting = false
     }
 
     /** Dalam 50 m dari tujuan, kartunya dibuka sekali. */
     private fun arrive() {
         // di minimap kartu tidak dibuka sendiri, supaya tidak menutupi game
-        if (width <= 260 * dp) return
+        if (width <= 260 * dp || !isAttachedToWindow) return
         val n = nav ?: return
         val p = link ?: return
         if (selected != null || popped === n || hypot(n.x - p.x, n.y - p.y) > 100f) return
@@ -322,6 +332,9 @@ class MapView(context: Context) : View(context) {
             }
         }
         if (follow) center()
+        val target = nav
+        val now = link
+        if (target != null && now != null) Voice.update(context, now, target)
         arrive()
         invalidate()
     }

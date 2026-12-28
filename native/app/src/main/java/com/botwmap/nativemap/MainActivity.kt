@@ -108,6 +108,8 @@ class MainActivity : Activity() {
             addView(top, FrameLayout.LayoutParams(-1, dp(56), Gravity.TOP).apply { setMargins(dp(6), dp(6), dp(6), 0) })
             addView(context.chip("▥  Progres", 0xFF9BE4F5.toInt()) { showPanel(true); panel.showProgress() },
                 FrameLayout.LayoutParams(-2, px(46), Gravity.START or Gravity.BOTTOM).apply { setMargins(px(8), 0, 0, px(8)) })
+            addView(context.chip(t("♪ Suara", "♪ Voice"), 0xFF9BE4F5.toInt()) { voices() },
+                FrameLayout.LayoutParams(-2, px(46), Gravity.START or Gravity.BOTTOM).apply { setMargins(px(8), 0, 0, px(60)) })
             tab = context.chip("›", 0xFF4DE1FF.toInt()) { showPanel(panel.visibility != View.VISIBLE) }
             tab.setPadding(0, 0, 0, 0)
             addView(tab, FrameLayout.LayoutParams(px(28), px(56), Gravity.START or Gravity.CENTER_VERTICAL))
@@ -139,14 +141,23 @@ class MainActivity : Activity() {
     }
 
     private fun settings() {
-        val items = arrayOf(t("Bahasa: Indonesia → English", "Language: English → Indonesia"), "Token", "Overlay")
+        val items = arrayOf(t("Bahasa: Indonesia → English", "Language: English → Indonesia"), "Token", "Overlay", t("Suara navigasi", "Navigation voice"))
         AlertDialog.Builder(this).setItems(items) { _, i ->
             when (i) {
                 0 -> switchLanguage()
                 1 -> askToken()
-                else -> startOverlay()
+                2 -> startOverlay()
+                else -> voices()
             }
         }.show()
+    }
+
+    private fun voices() {
+        val names = Voice.PACKS.map { it.second }.toTypedArray()
+        val now = Voice.PACKS.indexOfFirst { it.first == Voice.pack(this) }
+        AlertDialog.Builder(this).setTitle(t("Suara navigasi", "Navigation voice"))
+            .setSingleChoiceItems(names, now) { _, i -> Voice.choose(this, Voice.PACKS[i].first) }
+            .setPositiveButton("OK", null).show()
     }
 
     private lateinit var tab: android.widget.TextView

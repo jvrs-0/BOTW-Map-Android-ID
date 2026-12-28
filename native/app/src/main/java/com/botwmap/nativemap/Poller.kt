@@ -11,9 +11,11 @@ class Poller(private val context: Context, private val map: MapView) {
 
     var onStatus: (Boolean) -> Unit = {}
     private var live = false
+    // bukan map.post: peta yang sedang dilepas (gelembung) menahan antreannya
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
     private fun report(now: Boolean) {
-        if (now != live) { live = now; map.post { onStatus(now) } }
+        if (now != live) { live = now; main.post { onStatus(now) } }
     }
 
     fun start() {
@@ -43,7 +45,7 @@ class Poller(private val context: Context, private val map: MapView) {
             val x = p.getDouble("x").toFloat()
             val z = p.getDouble("z").toFloat()
             report(true)
-            map.post { map.setLink(x * 2 + 12000, z * 2 + 10000) }
+            main.post { map.setLink(x * 2 + 12000, z * 2 + 10000) }
         } catch (e: Exception) {
             report(false)
             // Recomp tidak di depan atau token salah: posisi terakhir dipertahankan
