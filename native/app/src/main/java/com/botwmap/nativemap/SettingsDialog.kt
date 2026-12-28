@@ -3,8 +3,10 @@ package com.botwmap.nativemap
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.Dialog
+import android.content.Intent
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -128,6 +130,33 @@ class SettingsDialog(
         body.sizes(t("Teks nama wilayah", "Region name text"), "layer_regionsize")
     }
 
+    private fun about(body: LinearLayout) {
+        fun head(value: String) = body.addView(text(value, 0xFFE8CF8C.toInt(), 15f).apply { setPadding(0, px(14), 0, px(4)) })
+        fun note(value: String) = body.addView(text(value, 0xFFC9D6EA.toInt(), 13f))
+        val version = activity.packageManager.getPackageInfo(activity.packageName, 0).versionName
+        head("BOTW Map Native")
+        note(t("Versi ", "Version ") + version)
+        head(t("Kredit", "Credits"))
+        note(t("Peta asli, data, dan kode dasar: © 2026 yalincc (lisensi MIT).",
+            "Original map, data and base code: © 2026 yalincc (MIT license)."))
+        note(t("Port Android dan terjemahan Indonesia: jvrs-0.", "Android port and Indonesian translation: jvrs-0."))
+        head(t("Suara", "Voices"))
+        note(t("Semua suara buatan AI. Kakak dan Adik dibuat dengan elevenlabs.io. Zelda, Yujie, dan English berasal dari proyek asli.",
+            "All voices are AI generated. Kakak and Adik were made with elevenlabs.io. Zelda, Yujie and English come from the original project."))
+        head(t("Catatan", "Notice"))
+        note(t("Proyek penggemar, tidak resmi, gratis, dan tidak berafiliasi dengan Nintendo. Konten dan aset game milik Nintendo.",
+            "An unofficial, free fan project, not affiliated with Nintendo. Game content and assets belong to Nintendo."))
+        body.section(t("Tautan", "Links"), listOf(
+            option(t("Kode sumber", "Source code"), false) { open("https://github.com/jvrs-0/BOTW-Map-Android-ID") },
+            option(t("Proyek asli", "Original project"), false) { open("https://github.com/yalincc/BOTWmap") }
+        ))
+    }
+
+    private fun open(url: String) {
+        try { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        catch (e: Exception) { }
+    }
+
     private fun toggleOff(label: String, key: String) =
         option(label, prefs.getBoolean(key, false)) { prefs.edit().putBoolean(key, !prefs.getBoolean(key, false)).apply() }
 
@@ -144,8 +173,10 @@ class SettingsDialog(
         head.addView(text("✕", 0xFF8FA6C4.toInt(), 18f).apply { setOnClickListener { dialog.dismiss() } })
         root.addView(head)
         val tabs = LinearLayout(activity)
-        listOf(t("Umum", "General"), t("Tampilan", "Display"), "Data").forEachIndexed { i, label ->
-            tabs.addView(option(label, i == tab) { tab = i }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = px(6) })
+        // 3 = pengaturan lanjutan (dibuka dari tautan di bawah), 4 = tentang
+        listOf(0 to t("Umum", "General"), 1 to t("Tampilan", "Display"), 2 to "Data", 4 to t("Tentang", "About")).forEach { (i, label) ->
+            val item = option(label, i == tab) { tab = i }.apply { maxLines = 1; setPadding(px(2), px(9), px(2), px(9)) }
+            tabs.addView(item, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = px(4) })
         }
         root.addView(tabs, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(10) })
 
@@ -225,17 +256,18 @@ class SettingsDialog(
             }
         }
         if (tab == 3) advanced(body)
+        if (tab == 4) about(body)
         val scroll = ScrollView(activity).apply { addView(body) }
         val max = activity.resources.displayMetrics.heightPixels * 55 / 100
         root.addView(object : android.widget.FrameLayout(activity) {
             override fun onMeasure(w: Int, h: Int) =
                 super.onMeasure(w, android.view.View.MeasureSpec.makeMeasureSpec(max, android.view.View.MeasureSpec.AT_MOST))
         }.apply { addView(scroll) })
-        if (tab != 3) root.addView(text(t("Pengaturan lanjutan lainnya", "More advanced settings"), 0xFF8FA6C4.toInt(), 13f).apply {
+        if (tab < 3) root.addView(text(t("Pengaturan lanjutan lainnya", "More advanced settings"), 0xFF8FA6C4.toInt(), 13f).apply {
             setPadding(0, px(12), 0, 0)
             setOnClickListener { tab = 3; build() }
         })
-        root.addView(text(t("Kembalikan ke Default", "Restore defaults"), 0xFF8FA6C4.toInt(), 13f).apply {
+        if (tab != 4) root.addView(text(t("Kembalikan ke Default", "Restore defaults"), 0xFF8FA6C4.toInt(), 13f).apply {
             gravity = Gravity.END
             setPadding(0, px(12), 0, 0)
             setOnClickListener {
