@@ -144,13 +144,7 @@ class MainActivity : Activity() {
         SettingsDialog(this, { startOverlay() }, { switchLanguage() }, { voices() }, { askToken() }, { pickSave() }).show()
     }
 
-    private fun voices() {
-        val names = Voice.PACKS.map { it.second }.toTypedArray()
-        val now = Voice.PACKS.indexOfFirst { it.first == Voice.pack(this) }
-        AlertDialog.Builder(this).setTitle(t("Suara navigasi", "Navigation voice"))
-            .setSingleChoiceItems(names, now) { _, i -> Voice.choose(this, Voice.PACKS[i].first) }
-            .setPositiveButton("OK", null).show()
-    }
+    private fun voices() = showVoiceDialog(this)
 
     private lateinit var tab: android.widget.TextView
     private var arrange: () -> Unit = {}

@@ -420,6 +420,7 @@ class MapView(context: Context) : View(context) {
         c.drawColor(Color.parseColor("#0B1020"))
         drawTiles(c)
         if (Data.prefs(context).getBoolean("layer_dragon", true)) drawDragons(c)
+        drawDrops(c)
         drawMarkers(c)
         if (Data.prefs(context).getBoolean("layer_region", true)) drawRegions(c)
         drawMaterials(c)
@@ -558,6 +559,26 @@ class MapView(context: Context) : View(context) {
             }
         }
         return best
+    }
+
+    /** 488 titik jatuhan bahan naga; mati secara bawaan. */
+    private fun drawDrops(c: Canvas) {
+        if (!Data.prefs(context).getBoolean("layer_drops", false)) return
+        val all = extra.getJSONArray("drops")
+        for (i in 0 until all.length()) {
+            val d = all.getJSONArray(i)
+            val x = ox + d.getDouble(0).toFloat() * scale
+            val y = oy + d.getDouble(1).toFloat() * scale
+            if (x < 0 || y < 0 || x > width || y > height) continue
+            paint.style = Paint.Style.FILL
+            paint.color = Color.parseColor(when (d.getString(3)) {
+                "dinraal" -> "#C8FFB299"
+                "naydra" -> "#C8A6D8FF"
+                else -> "#C8FFE88F"
+            })
+            c.drawCircle(x, y, 3.5f * dp, paint)
+        }
+        paint.color = Color.WHITE
     }
 
     private fun drawRegions(c: Canvas) {

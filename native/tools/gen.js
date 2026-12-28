@@ -138,4 +138,5 @@ const KID = JSON.parse(read('native/tools/korok_id.json'));
 const korok = Object.fromEntries(global_('app/js/koroks.js', 'BOTW_KOROKS').items.map(k => [k.id, [k.img, k.hint_en, KID[k.hint_en] || k.hint_en]]));
 console.log('foto korok cocok:', markers.filter(m => m.c === 'seed' && korok[m.id]).length);
 const rg = global_('app/js/regions.js', 'BOTW_REGIONS').filter(r => r.lv === 'r1').map(r => [r.en, ...r.px]);
-fs.writeFileSync(path.join(out, 'extra.json'), JSON.stringify({ dragons: dr, regions: rg, korok }));
+fs.writeFileSync(path.join(out, 'extra.json'), JSON.stringify({ dragons: dr, regions: rg, korok,
+  drops: global_('app/js/dragon_paths.js', 'DRAGON_PATHS').drops }));

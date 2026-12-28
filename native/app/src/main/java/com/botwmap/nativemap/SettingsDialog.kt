@@ -160,6 +160,9 @@ class SettingsDialog(
                     toggle(t("Nama Wilayah", "Region names"), "layer_region"),
                     toggle(t("Jalur Naga", "Dragon paths"), "layer_dragon"),
                     toggle(t("Jejak Pemain", "Player trail"), "layer_trail"),
+                    option(t("Jatuhan Naga", "Dragon drops"), prefs.getBoolean("layer_drops", false)) {
+                        prefs.edit().putBoolean("layer_drops", !prefs.getBoolean("layer_drops", false)).apply()
+                    },
                     option(t("Hapus Jejak", "Clear trail"), false) { Trail.points.clear(); prefs.edit().putLong("name_redraw", System.nanoTime()).apply() }
                 ))
             }
@@ -202,7 +205,7 @@ class SettingsDialog(
             gravity = Gravity.END
             setPadding(0, px(12), 0, 0)
             setOnClickListener {
-                prefs.edit().remove("hideDone").remove("keepDone").remove("layer_region").remove("layer_dragon").apply()
+                prefs.edit().remove("hideDone").remove("keepDone").remove("layer_region").remove("layer_dragon").remove("layer_drops").apply()
                 build()
             }
         })
