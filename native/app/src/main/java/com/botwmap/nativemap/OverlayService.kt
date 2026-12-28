@@ -75,7 +75,8 @@ class OverlayService : Service() {
         sizeIdx = prefs.getInt("size", 1).coerceIn(0, MINI_SIZES.size - 1)
         alphaIdx = prefs.getInt("alpha", 0).coerceIn(0, ALPHAS.size - 1)
         map = MapView(ui)
-        poller = Poller(this, map)
+        map.light = true
+        poller = Poller(this, map, 500)
         buildBubble()
         buildMini()
         buildSheet()

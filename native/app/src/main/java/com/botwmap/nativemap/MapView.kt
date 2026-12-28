@@ -13,6 +13,7 @@ import org.json.JSONObject
 import java.io.FileInputStream
 import java.nio.ByteBuffer
 import java.util.concurrent.Executors
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.hypot
@@ -31,6 +32,11 @@ class MapView(context: Context) : View(context) {
     private var ox = 0f
     private var oy = 0f
     private var follow = false
+    /** Mode ringan untuk overlay: lebih jarang menggambar ulang, supaya game tidak terbebani. */
+    var light = false
+    private var drawnLink: PointF? = null
+    private var drawnHeading: Float? = null
+    private val mini get() = light && width <= 260 * dp
     private var link: PointF? = null
     private var heading: Float? = null
     private var anchor: PointF? = null
@@ -334,11 +340,17 @@ class MapView(context: Context) : View(context) {
                 anchor = PointF(x, y)
             }
         }
-        if (follow) center()
         val target = nav
         val now = link
         if (target != null && now != null) Voice.update(context, now, target)
         arrive()
+        // di overlay, gerakan yang hampir tidak terlihat di layar tidak digambar ulang
+        val last = drawnLink
+        val turn = abs((heading ?: 0f) - (drawnHeading ?: 0f)).let { minOf(it, 360f - it) }
+        if (light && last != null && turn < 10f && hypot(x - last.x, y - last.y) * scale < 1.5f * dp) return
+        drawnLink = PointF(x, y)
+        drawnHeading = heading
+        if (follow) center()
         invalidate()
     }
 
@@ -419,10 +431,10 @@ class MapView(context: Context) : View(context) {
     override fun onDraw(c: Canvas) {
         c.drawColor(Color.parseColor("#0B1020"))
         drawTiles(c)
-        if (Data.prefs(context).getBoolean("layer_dragon", true)) drawDragons(c)
+        if (!mini && Data.prefs(context).getBoolean("layer_dragon", true)) drawDragons(c)
         drawDrops(c)
         drawMarkers(c)
-        if (Data.prefs(context).getBoolean("layer_region", true)) drawRegions(c)
+        if (!mini && Data.prefs(context).getBoolean("layer_region", true)) drawRegions(c)
         drawMaterials(c)
         drawSpots(c)
         drawSelected(c)
@@ -436,7 +448,9 @@ class MapView(context: Context) : View(context) {
         // zoom 1..3 dulu sebagai dasar, lalu zoom yang pas di atasnya
         // dibulatkan ke atas supaya tile tidak diperbesar (buram); toleransi kecil agar tidak boros
         val z = (ceil(log2(scale) - 0.15f).toInt() + 7).coerceIn(1, 7)
-        for (level in listOf(minOf(z, 3), z).distinct()) {
+        // lapis dasar hanya perlu selama tile tajamnya belum lengkap; di overlay dilewati kalau sudah ada
+        val levels = if (light && covered(z)) listOf(z) else listOf(minOf(z, 3), z).distinct()
+        for (level in levels) {
             val size = 256f * (1 shl (7 - level))
             val x0 = ((maxOf(0f, -ox / scale) + 4384) / size).toInt()
             val y0 = ((maxOf(0f, -oy / scale) + 6384) / size).toInt()
@@ -452,6 +466,16 @@ class MapView(context: Context) : View(context) {
                 c.drawBitmap(bmp, null, RectF(left, top, left + side, top + side), paint)
             }
         }
+    }
+
+    private fun covered(z: Int): Boolean {
+        val size = 256f * (1 shl (7 - z))
+        val x0 = ((maxOf(0f, -ox / scale) + 4384) / size).toInt()
+        val y0 = ((maxOf(0f, -oy / scale) + 6384) / size).toInt()
+        val x1 = ((minOf(24000f, (width - ox) / scale) + 4384) / size).toInt()
+        val y1 = ((minOf(20000f, (height - oy) / scale) + 6384) / size).toInt()
+        for (ty in y0..y1) for (tx in x0..x1) if (tiles.get("${z}_${tx}_$ty") == null) return false
+        return true
     }
 
     private val extra by lazy {

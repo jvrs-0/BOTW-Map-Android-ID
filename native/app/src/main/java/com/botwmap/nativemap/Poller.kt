@@ -6,7 +6,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.concurrent.thread
 
-class Poller(private val context: Context, private val map: MapView) {
+class Poller(private val context: Context, private val map: MapView, private val interval: Long = 250) {
     @Volatile private var current: Thread? = null
 
     var onStatus: (Boolean) -> Unit = {}
@@ -23,7 +23,7 @@ class Poller(private val context: Context, private val map: MapView) {
             val me = Thread.currentThread()
             while (current === me) {
                 poll()
-                Thread.sleep(250)
+                Thread.sleep(interval)
             }
         }
         current = t
