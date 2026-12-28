@@ -133,8 +133,8 @@ class PanelView(
     private fun layers(): List<Row> {
         val out = ArrayList<Row>()
         val hidden = Data.hidden(context)
-        val count = db.markers.groupingBy { it.cat }.eachCount()
-        val iconOf = db.markers.associate { it.cat to it.icon }
+        val count = Data.markers(context).groupingBy { it.cat }.eachCount()
+        val iconOf = Data.markers(context).associate { it.cat to it.icon }
         out.add(Row(t("Pilih semua", "Select all"), onClick = { Data.setHidden(context, emptySet()); reload() }))
         out.add(Row(t("Hapus semua", "Clear all"),
             onClick = { Data.setHidden(context, CATEGORIES.map { it.key }.toSet()); reload() }))
@@ -175,7 +175,7 @@ class PanelView(
         list.setSelection(rows.indexOfFirst { it.title.endsWith(t("Progres", "Progress")) })
     }
 
-    private fun results(): List<Row> = db.markers.filter {
+    private fun results(): List<Row> = Data.markers(context).filter {
         matches(it.name) || matches(Data.categoryName(context, it.cat))
     }.take(100).map { m ->
         Row(m.name, Data.categoryName(context, m.cat) + if (m.region.isEmpty()) "" else " · " + m.region, m.icon,
@@ -271,7 +271,7 @@ class PanelView(
         fun line(name: String, keys: List<String>) =
             out.add(Row(name, trailing = "${keys.count { it in done }}/${keys.size}"))
         for (c in listOf("shrine", "tower", "beast", "seed", "memory", "treasure", "talus", "hinox", "molduga"))
-            line(Data.categoryName(context, c), db.markers.filter { it.cat == c }.map { it.doneKey })
+            line(Data.categoryName(context, c), Data.markers(context).filter { it.cat == c }.map { it.doneKey })
         line("Quest", db.quests.map { "q:${it.key}" })
         // yang tercatat di save hanya senjata dan perisai (kompendium)
         line(t("Senjata (kompendium)", "Weapons (compendium)"),

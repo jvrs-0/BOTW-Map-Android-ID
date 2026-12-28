@@ -52,7 +52,7 @@ class MapView(context: Context) : View(context) {
         JSONObject(t.substring(t.indexOf('{'), t.lastIndexOf('}') + 1))
     }
     private val db = Data.db(context)
-    private val markers = db.markers
+    private var markers = Data.markers(context)
     private var hidden = Data.hidden(context)
     private var done = Data.done(context)
     private var hideDone = Data.hideDone(context)
@@ -66,6 +66,7 @@ class MapView(context: Context) : View(context) {
 
     private fun reload() {
         hidden = Data.hidden(context)
+        markers = Data.markers(context)
         done = Data.done(context)
         hideDone = Data.hideDone(context)
         mats = selectedMaterials()
@@ -80,7 +81,8 @@ class MapView(context: Context) : View(context) {
     private val prefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == "hidden" || key == "done_save" || key == "done_manual" || key == "hideDone" || key == "mats") reload()
         if (key == "keepDone" || key?.startsWith("layer_") == true ||
-            key?.startsWith("name_") == true || key?.startsWith("done_manual") == true || key == "profile") { reload(); invalidate() }
+            key?.startsWith("name_") == true || key?.startsWith("done_manual") == true || key == "profile" ||
+            key == "master" || key == "trial" || key == "points") { reload(); invalidate() }
     }
 
     override fun onAttachedToWindow() {

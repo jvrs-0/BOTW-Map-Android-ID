@@ -24,6 +24,7 @@ for (const q of quests) byName[q.en] = q.key;
 const ICON = {};
 for (const m of read('app/js/map.js').matchAll(/^\s+(\w+):\s*\{[^}\n]*icon:'([\w.-]+\.png)'/gm)) ICON[m[1]] ??= m[2];
 
+const hardIds = new Set(data.markers.filter(m => m.hard).map(m => m.id));
 const markers = data.markers.map(m => {
   const x = m.extra || {};
   let name = m.en;
@@ -32,6 +33,7 @@ const markers = data.markers.map(m => {
   if (REGION[m.region]) o.r = REGION[m.region];
   if (TOWER[m.tower]) o.t = TOWER[m.tower];
   if (TRIAL[x.type]) o.k = TRIAL[x.type];
+  if (hardIds.has(m.id)) o.h = 1;
   const q = byName[x.quest_en || m.en];
   if (q && /quest|objective/.test(m.cat)) {
     o.q = q;
@@ -140,3 +142,66 @@ console.log('foto korok cocok:', markers.filter(m => m.c === 'seed' && korok[m.i
 const rg = global_('app/js/regions.js', 'BOTW_REGIONS').filter(r => r.lv === 'r1').map(r => [r.en, ...r.px]);
 fs.writeFileSync(path.join(out, 'extra.json'), JSON.stringify({ dragons: dr, regions: rg, korok,
   drops: global_('app/js/dragon_paths.js', 'DRAGON_PATHS').drops }));
+
+// ---------- musuh dan tingkatannya (aturan sama dengan enemy-tiers.js) ----------
+const W = {};
+for (const f of ['scaling', 'tier-0', 'tier-1', 'tier-2', 'tier-3', 'quest', 'hardmode'])
+  new Function('window', read(`app/data/enemy-tiers/${f}.js`))(W);
+const SMALL = ['bokoblin', 'moblin', 'lizalfos', 'keese', 'chuchu', 'octorok', 'airoctarock', 'wizzrobe', 'yiga'];
+const SPECIES = { Bokoblin: 'Bokoblin', Moriblin: 'Moblin', Lizalfos: 'Lizalfos', Chuchu: 'Chuchu', Keese: 'Keese',
+  Octarock: 'Octorok', AirOctarock: 'Sky Octorok', Wizzrobe: 'Wizzrobe' };
+const RANK = { Junior: 'Red', Middle: 'Blue', Senior: 'Black', Dark: 'Silver', Gold: 'Gold' };
+function enemyName(actor) {
+  const p = actor.replace(/^Enemy_/, '').split('_');
+  if (p[0] === 'Assassin') return p.includes('Senior') ? 'Yiga Blademaster' : 'Yiga Footsoldier';
+  const has = w => p.includes(w);
+  const element = ['Fire', 'Ice', 'Electric'].find(has);
+  const base = SPECIES[p[0]] || p[0];
+  if (p[0] === 'Wizzrobe') return (element || '') + ' Wizzrobe' + (has('Senior') ? ' (kuat)' : '');
+  if (has('Bone')) return 'Stal ' + base;
+  const rank = ['Junior', 'Middle', 'Senior', 'Dark', 'Gold'].find(has);
+  const colored = p[0] === 'Bokoblin' || p[0] === 'Moriblin' || p[0] === 'Lizalfos';
+  return [element, colored && !element ? RANK[rank] : null, base,
+    p[0] === 'Chuchu' && rank ? { Junior: '(kecil)', Middle: '(sedang)', Senior: '(besar)' }[rank] : null]
+    .filter(Boolean).join(' ');
+}
+const weaponName = k => (dex[k] && dex[k].en) || null;
+const variant = m => [enemyName(m.actor), (m.w || []).map(weaponName).filter(Boolean).join(', ')];
+const small = m => SMALL.includes(m.cat);
+const catOf = m => m.actor === 'Enemy_AirOctarock' ? 'airoctarock' : m.cat;
+const entry = (m, variants) => {
+  const o = { c: catOf(m), x: Math.round(m.px[0]), y: Math.round(m.px[1]), i: ICON[catOf(m)], v: variants };
+  if (!o.i) throw new Error('Ikon musuh tidak ada: ' + o.c);
+  return o;
+};
+const byChain = [0, 1, 2, 3].map(n => {
+  const out = {};
+  for (const m of W.BOTW_TIERS[n].markers) if (m.chain && small(m)) (out[m.chain] ||= []).push(m);
+  return out;
+});
+const cursor = {};
+const base = W.BOTW_TIERS[0].markers.filter(small).map(m => {
+  if (!m.chain) return entry(m, [variant(m)]);
+  const k = cursor[m.chain] = (cursor[m.chain] ?? -1) + 1;
+  const picked = [0, 1, 2, 3].map(n => (byChain[n][m.chain] || [])[k] || m);
+  const o = entry(m, picked.map(variant));
+  o.s = m.chain;
+  const gold = (W.BOTW_SCALING.hardModeGold || {})[picked[3].actor];
+  if (gold) o.g = enemyName(gold);
+  return o;
+});
+const extraList = key => W.BOTW_TIERS[key].markers.filter(small).map(m => entry(m, [variant(m)]));
+function crc32(str) {
+  let c = 0xFFFFFFFF;
+  for (const b of Buffer.from(str)) {
+    c ^= b;
+    for (let i = 0; i < 8; i++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1));
+  }
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+// bos cerita hanya dihitung sekali, musuh lain paling banyak 10 kali
+const ONCE = /SiteBoss|Assassin_Senior|Priest_Boss|GanonBeast/;
+const kills = Object.fromEntries(W.BOTW_SCALING.killScores.map(k => [crc32(k.flag), [k.point || 0, ONCE.test(k.flag) ? 1 : 10]]));
+const chains = Object.fromEntries(W.BOTW_SCALING.chains.map(c => [c.species, c.actors.map(a => a.threshold || 0)]));
+fs.writeFileSync(path.join(out, 'enemies.json'), JSON.stringify({ base, trial: extraList('quest'), master: extraList('hardmode'), kills, chains }));
+console.log(`musuh: ${base.length} dasar, ${W.BOTW_TIERS.quest.markers.filter(small).length} trial, ${W.BOTW_TIERS.hardmode.markers.filter(small).length} master`);

@@ -10,7 +10,8 @@ import java.nio.ByteOrder
 class Marker(
     val id: String, val cat: String, val name: String, val x: Float, val y: Float, val icon: String,
     val region: String = "", val tower: String = "", val kind: String = "",
-    val descEn: String = "", val descId: String = "", val quest: String = ""
+    val descEn: String = "", val descId: String = "", val quest: String = "",
+    val masterOnly: Boolean = false
 ) {
     /** Kunci di daftar "selesai". Penanda quest ikut status quest-nya. */
     val doneKey get() = if (quest.isEmpty()) id else "q:$quest"
@@ -79,7 +80,16 @@ val CATEGORIES = listOf(
     Category("hinox", "boss", "Hinox", "Hinox"),
     Category("lynel", "boss", "Lynel", "Lynel"),
     Category("molduga", "boss", "Molduga", "Molduga"),
-    Category("guardian", "monster", "Guardian", "Guardian")
+    Category("guardian", "monster", "Guardian", "Guardian"),
+    Category("bokoblin", "monster", "Bokoblin", "Bokoblin"),
+    Category("moblin", "monster", "Moblin", "Moblin"),
+    Category("lizalfos", "monster", "Lizalfos", "Lizalfos"),
+    Category("keese", "monster", "Keese", "Keese"),
+    Category("chuchu", "monster", "Chuchu", "Chuchu"),
+    Category("octorok", "monster", "Octorok", "Octorok"),
+    Category("airoctarock", "monster", "Sky Octorok", "Sky Octorok"),
+    Category("wizzrobe", "monster", "Wizzrobe", "Wizzrobe"),
+    Category("yiga", "monster", "Yiga Clan", "Yiga Clan")
 )
 
 private fun <T> JSONArray.objects(f: (JSONObject) -> T) = (0 until length()).map { f(getJSONObject(it)) }
@@ -100,7 +110,7 @@ object Data {
                 Marker(m.getString("id"), m.getString("c"), m.getString("n"),
                     m.getDouble("x").toFloat(), m.getDouble("y").toFloat(), m.getString("i"),
                     m.optString("r"), m.optString("t"), m.optString("k"),
-                    m.optString("de"), m.optString("di"), m.optString("q"))
+                    m.optString("de"), m.optString("di"), m.optString("q"), m.has("h"))
             },
             j.getJSONArray("quests").objects { q ->
                 Quest(q.getString("k"), q.getString("c"), q.getString("n"),
@@ -127,7 +137,83 @@ object Data {
     private fun put(context: Context, key: String, value: Set<String>) =
         prefs(context).edit().putStringSet(key, HashSet(value)).apply()
 
-    fun hidden(context: Context) = set(context, "hidden")
+    // lapisan musuh ribuan titik: mati secara bawaan, dimatikan sekali saja
+    private val ENEMY_LAYERS = setOf("bokoblin", "moblin", "lizalfos", "keese", "chuchu", "octorok",
+        "airoctarock", "wizzrobe", "yiga")
+
+    fun hidden(context: Context): Set<String> {
+        if (!prefs(context).getBoolean("enemyInit", false)) {
+            prefs(context).edit().putStringSet("hidden", HashSet(set(context, "hidden") + ENEMY_LAYERS))
+                .putBoolean("enemyInit", true).apply()
+        }
+        return set(context, "hidden")
+    }
+
+    fun master(context: Context) = prefs(context).getBoolean("master", false)
+    fun trial(context: Context) = prefs(context).getBoolean("trial", false)
+    private fun points(context: Context) = prefs(context).getInt("points", 0)
+
+    /** Level dunia 1..4 dari catatan kill di save; Master Mode naik satu. */
+    fun worldLevel(context: Context): Int {
+        val power = points(context) * 0.014
+        val level = if (power >= 48) 4 else if (power >= 32) 3 else if (power >= 16) 2 else 1
+        return if (master(context)) minOf(4, level + 1) else level
+    }
+
+    private var enemyFile: JSONObject? = null
+
+    @Synchronized
+    private fun enemies(context: Context): JSONObject = enemyFile
+        ?: JSONObject(context.assets.open("app/enemies.json").bufferedReader().use { it.readText() })
+            .also { enemyFile = it }
+
+    private var markerKey = ""
+    private var markerList: List<Marker> = emptyList()
+
+    /** Semua penanda untuk mode, trial, dan level musuh saat ini. */
+    @Synchronized
+    fun markers(context: Context): List<Marker> {
+        val master = master(context)
+        val trial = trial(context)
+        val points = points(context)
+        val key = "$master/$trial/$points"
+        if (key == markerKey) return markerList
+        val file = enemies(context)
+        val out = ArrayList<Marker>(db(context).markers.filter { master || !it.masterOnly })
+        val power = points * 0.014
+        val chains = file.getJSONObject("chains")
+        fun add(list: String, prefix: String) {
+            val all = file.getJSONArray(list)
+            for (i in 0 until all.length()) {
+                val e = all.getJSONObject(i)
+                val species = e.optString("s")
+                var tier = 0
+                val steps = chains.optJSONArray(species)
+                if (steps != null) {
+                    for (t in 0 until steps.length()) if (power >= steps.getDouble(t)) tier = t
+                    tier = minOf(3, tier)
+                    if (master) tier = if (species == "AssassinSeries") minOf(1, tier + 1) else tier + 1
+                }
+                val variants = e.getJSONArray("v")
+                val v = variants.getJSONArray(minOf(tier, variants.length() - 1))
+                val gold = e.optString("g")
+                val name = if (tier >= 4 && gold.isNotEmpty()) gold else v.getString(0)
+                val weapons = v.getString(1)
+                val x = e.getInt("x")
+                val y = e.getInt("y")
+                out.add(Marker("$prefix:${e.getString("c")}:$x:$y", e.getString("c"), name,
+                    x.toFloat(), y.toFloat(), e.getString("i"),
+                    descEn = if (weapons.isEmpty()) "" else "Weapons: $weapons",
+                    descId = if (weapons.isEmpty()) "" else "Senjata: $weapons"))
+            }
+        }
+        add("base", "en")
+        if (trial) add("trial", "et")
+        if (master) add("master", "em")
+        markerKey = key
+        markerList = out
+        return out
+    }
     fun setHidden(context: Context, keys: Set<String>) = put(context, "hidden", keys)
     fun materials(context: Context) = set(context, "mats")
     fun setMaterials(context: Context, ids: Set<String>) = put(context, "mats", ids)
@@ -143,7 +229,10 @@ object Data {
         val now = set(context, manualKey(context))
         put(context, manualKey(context), if (key in now) now - key else now + key)
     }
-    fun clearSave(context: Context) = put(context, "done_save", emptySet())
+    fun clearSave(context: Context) {
+        prefs(context).edit().remove("points").apply()
+        put(context, "done_save", emptySet())
+    }
 
     /** Membaca game_data.sav (hanya baca). Mengembalikan jumlah yang selesai, atau null bila bukan save BOTW. */
     fun readSave(context: Context, bytes: ByteArray): Int? {
@@ -157,14 +246,20 @@ object Data {
         if ((bytes.size - 12) / 8 < 10000) return null
         val flags = db(context).flags
         val found = HashSet<String>()
+        val kills = enemies(context).getJSONObject("kills")
+        var points = 0
         var o = 12
         while (o + 8 <= bytes.size) {
             if (buf.getInt(o + 4) != 0) {
-                val keys = flags.optJSONArray((buf.getInt(o).toLong() and 0xFFFFFFFFL).toString())
+                val hash = (buf.getInt(o).toLong() and 0xFFFFFFFFL).toString()
+                val kill = kills.optJSONArray(hash)
+                if (kill != null) points += kill.getInt(0) * buf.getInt(o + 4).coerceIn(0, kill.getInt(1))
+                val keys = flags.optJSONArray(hash)
                 if (keys != null) for (i in 0 until keys.length()) found.add(keys.getString(i))
             }
             o += 8
         }
+        prefs(context).edit().putInt("points", points).apply()
         put(context, "done_save", found)
         return found.size
     }

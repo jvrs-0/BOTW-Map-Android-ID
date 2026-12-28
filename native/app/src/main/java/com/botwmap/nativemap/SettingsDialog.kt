@@ -193,6 +193,11 @@ class SettingsDialog(
                     option("Bahasa Indonesia", !english) { if (english) leave(onLanguage) }
                 ))
                 val hide = Data.hideDone(activity)
+                val master = Data.master(activity)
+                body.section(t("Mode Game", "Game mode") + " · " + t("Level musuh", "Enemy level") + " Lv" + Data.worldLevel(activity), listOf(
+                    option(t("Mode Normal", "Normal Mode"), !master) { prefs.edit().putBoolean("master", false).apply() },
+                    option("Master Mode", master) { prefs.edit().putBoolean("master", true).apply() }
+                ))
                 body.section(t("Penanda Selesai", "Completed markers"), listOf(
                     option("Default", !hide) { Data.setHideDone(activity, false) },
                     option(t("Sembunyikan", "Hide"), hide) { Data.setHideDone(activity, true) }
@@ -220,6 +225,9 @@ class SettingsDialog(
                     toggle(t("Nama Wilayah", "Region names"), "layer_region"),
                     toggle(t("Jalur Naga", "Dragon paths"), "layer_dragon"),
                     toggle(t("Jejak Pemain", "Player trail"), "layer_trail"),
+                    option(t("Musuh Trial DLC2", "DLC2 trial enemies"), Data.trial(activity)) {
+                        prefs.edit().putBoolean("trial", !Data.trial(activity)).apply()
+                    },
                     option(t("Jatuhan Naga", "Dragon drops"), prefs.getBoolean("layer_drops", false)) {
                         prefs.edit().putBoolean("layer_drops", !prefs.getBoolean("layer_drops", false)).apply()
                     },
@@ -272,7 +280,8 @@ class SettingsDialog(
             setPadding(0, px(12), 0, 0)
             setOnClickListener {
                 prefs.edit().remove("hideDone").remove("keepDone").remove("layer_region").remove("layer_dragon").remove("layer_drops").remove("layer_iconsize").remove("layer_arrow").remove("layer_cone")
-                    .remove("layer_textsize").remove("layer_regionsize").remove("adv_hz").apply()
+                    .remove("layer_textsize").remove("layer_regionsize").remove("adv_hz")
+                    .remove("master").remove("trial").apply()
                 build()
             }
         })
