@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 
 /** Pilihan suara navigasi dalam bentuk kartu, senada dengan Pengaturan. */
@@ -34,6 +35,25 @@ fun showVoiceDialog(activity: Activity) {
 
     val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     val now = Voice.pack(activity)
+
+    val label = if (english) "Volume" else "Volume suara"
+    val amount = text("$label: ${Voice.volume(activity)}%", 0xFFC9D6EA, 14f).apply {
+        setPadding(px(14), px(10), px(14), px(4))
+    }
+    list.addView(amount)
+    list.addView(SeekBar(activity).apply {
+        max = 100
+        progress = Voice.volume(activity)
+        setPadding(px(18), px(8), px(18), px(8))
+        setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
+                amount.text = "$label: $value%"
+                if (fromUser) Voice.setVolume(activity, value)
+            }
+            override fun onStartTrackingTouch(bar: SeekBar) {}
+            override fun onStopTrackingTouch(bar: SeekBar) { Voice.sample(activity) }
+        })
+    }, LinearLayout.LayoutParams(-1, -2))
     for ((key, name) in Voice.PACKS) {
         val on = key == now
         val row = text((if (on) "●  " else "○  ") + name, if (on) 0xFF4DE1FF else 0xFFC9D6EA, 14f).apply {

@@ -45,6 +45,20 @@ object Voice {
 
     fun pack(c: Context): String = prefs(c).getString("pack", null) ?: if (Data.english(c)) "en" else "id_kakak"
 
+    /** Volume suara navigasi 0..100, di dalam batas volume media HP. */
+    fun volume(c: Context): Int = prefs(c).getInt("volume", 100)
+
+    fun setVolume(c: Context, value: Int) {
+        prefs(c).edit().putInt("volume", value).apply()
+        player?.let { val g = gain(c); it.setVolume(g, g) }
+    }
+
+    // dikuadratkan supaya perubahan di slider terasa merata di telinga
+    private fun gain(c: Context) = (volume(c) / 100f).let { it * it }
+
+    /** Contoh suara setelah slider dilepas. */
+    fun sample(c: Context) = speak(c, listOf("dist_100"))
+
     fun choose(c: Context, pack: String) {
         prefs(c).edit().putString("pack", pack).apply()
         silence()
@@ -178,6 +192,8 @@ object Voice {
             c.assets.openFd("app/voice/${pack(c)}/$clip.mp3").use { p.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
             p.setOnCompletionListener { next() }
             p.prepare()
+            val g = gain(c)
+            p.setVolume(g, g)
             p.start()
             player = p
         } catch (e: Exception) {
