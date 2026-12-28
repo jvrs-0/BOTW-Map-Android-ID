@@ -156,6 +156,11 @@ class SettingsDialog(
             1 -> {
                 body.section(t("Tampilan Nama", "Marker names"), names(t("Jelajah", "Explore"), "explore") +
                     names(t("Peti", "Chests"), "chest") + names("Quest", "quest"))
+                val size = prefs.getInt("layer_iconsize", 100)
+                body.section(t("Ukuran ikon penanda", "Marker icon size"),
+                    listOf(80 to t("Kecil", "Small"), 100 to t("Sedang", "Medium"), 130 to t("Besar", "Large")).map { (v, label) ->
+                        option(label, size == v) { prefs.edit().putInt("layer_iconsize", v).apply() }
+                    }, 3)
                 body.section(t("Layer Tambahan", "Extra layers"), listOf(
                     toggle(t("Nama Wilayah", "Region names"), "layer_region"),
                     toggle(t("Jalur Naga", "Dragon paths"), "layer_dragon"),
@@ -205,7 +210,7 @@ class SettingsDialog(
             gravity = Gravity.END
             setPadding(0, px(12), 0, 0)
             setOnClickListener {
-                prefs.edit().remove("hideDone").remove("keepDone").remove("layer_region").remove("layer_dragon").remove("layer_drops").apply()
+                prefs.edit().remove("hideDone").remove("keepDone").remove("layer_region").remove("layer_dragon").remove("layer_drops").remove("layer_iconsize").apply()
                 build()
             }
         })

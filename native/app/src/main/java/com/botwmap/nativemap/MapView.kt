@@ -627,7 +627,7 @@ class MapView(context: Context) : View(context) {
         val zoom = scale / minScale() * 100
         paint.textSize = 11 * dp
         paint.textAlign = Paint.Align.CENTER
-        val half = 13 * dp
+        val half = 13 * dp * Data.prefs(context).getInt("layer_iconsize", 100) / 100
         for ((m, n) in shown) {
             val sx = ox + m.x * scale
             val sy = oy + m.y * scale
