@@ -1,0 +1,168 @@
+package com.botwmap.nativemap
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.app.Dialog
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+
+private val DONE_TYPES = listOf(
+    "Shrine" to listOf("shrine"), "Korok" to listOf("seed"), "Memory" to listOf("memory"),
+    "Peti" to listOf("treasure"), "Tower" to listOf("tower"), "Divine Beast" to listOf("beast"),
+    "Quest" to listOf("mainquest", "shrinequest", "sidequest", "objective"),
+    "Boss" to listOf("talus", "hinox", "lynel", "molduga", "guardian")
+)
+
+/** Pengaturan tiga tab (Umum, Tampilan, Data) seperti APK lama. */
+class SettingsDialog(
+    private val activity: Activity,
+    private val onOverlay: () -> Unit,
+    private val onLanguage: () -> Unit,
+    private val onVoice: () -> Unit,
+    private val onToken: () -> Unit,
+    private val onSave: () -> Unit
+) {
+    private val dialog = Dialog(activity)
+    private var tab = 0
+    private val prefs = Data.prefs(activity)
+    private fun t(id: String, en: String) = if (Data.english(activity)) en else id
+    private fun px(v: Int) = activity.px(v)
+
+    fun show() {
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        build()
+        dialog.show()
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(0))
+            val screen = activity.resources.displayMetrics.widthPixels
+            setLayout(minOf(px(360), screen - px(24)), ViewGroup.LayoutParams.WRAP_CONTENT)
+            setGravity(Gravity.BOTTOM)
+        }
+    }
+
+    private fun text(label: String, color: Int, size: Float = 14f) = TextView(activity).apply {
+        text = label; textSize = size; setTextColor(color)
+    }
+
+    private fun option(label: String, on: Boolean, action: () -> Unit) =
+        text(label, if (on) 0xFF4DE1FF.toInt() else 0xFFC9D6EA.toInt()).apply {
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                setColor(if (on) 0xFF152C40.toInt() else 0xFF111A33.toInt())
+                cornerRadius = px(10).toFloat()
+                setStroke(px(1), if (on) 0xFF4DE1FF.toInt() else 0xFF2A3A58.toInt())
+            }
+            setPadding(px(12), px(9), px(12), px(9))
+            setOnClickListener { action(); build() }
+        }
+
+    /** Judul lalu pilihan, maksimal [perLine] per baris. */
+    private fun LinearLayout.section(title: String, options: List<TextView>, perLine: Int = 2) {
+        addView(text(title, 0xFFE8CF8C.toInt(), 15f).apply { setPadding(0, px(14), 0, px(6)) })
+        for (group in options.chunked(perLine)) {
+            val line = LinearLayout(activity)
+            for (v in group) line.addView(v, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = px(8) })
+            addView(line, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = px(8) })
+        }
+    }
+
+    private fun flag(key: String) = prefs.getBoolean(key, true)
+    private fun toggle(label: String, key: String) =
+        option(label, flag(key)) { prefs.edit().putBoolean(key, !flag(key)).apply() }
+
+    private fun confirm(message: String, action: () -> Unit) {
+        AlertDialog.Builder(activity).setMessage(message)
+            .setPositiveButton("OK") { _, _ -> action() }
+            .setNegativeButton(t("Batal", "Cancel"), null).show()
+    }
+
+    private fun leave(action: () -> Unit) { dialog.dismiss(); action() }
+
+    private fun build() {
+        val root = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(px(16), px(14), px(16), px(16))
+            background = GradientDrawable().apply {
+                setColor(0xFA0D1224.toInt()); cornerRadius = px(16).toFloat(); setStroke(px(1), 0xFF2F5570.toInt())
+            }
+        }
+        val head = LinearLayout(activity)
+        head.addView(text(t("Pengaturan Peta", "Map Settings"), 0xFFF2C94C.toInt(), 17f), LinearLayout.LayoutParams(0, -2, 1f))
+        head.addView(text("✕", 0xFF8FA6C4.toInt(), 18f).apply { setOnClickListener { dialog.dismiss() } })
+        root.addView(head)
+        val tabs = LinearLayout(activity)
+        listOf(t("Umum", "General"), t("Tampilan", "Display"), "Data").forEachIndexed { i, label ->
+            tabs.addView(option(label, i == tab) { tab = i }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = px(6) })
+        }
+        root.addView(tabs, LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(10) })
+
+        val body = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        when (tab) {
+            0 -> {
+                val english = Data.english(activity)
+                body.section(t("Overlay mengambang", "Floating overlay"), listOf(
+                    option(t("Nyalakan", "Start"), false) { leave(onOverlay) },
+                    option(t("Suara navigasi", "Navigation voice"), false) { onVoice() }
+                ))
+                body.section(t("Bahasa", "Language"), listOf(
+                    option("English", english) { if (!english) leave(onLanguage) },
+                    option("Bahasa Indonesia", !english) { if (english) leave(onLanguage) }
+                ))
+                val hide = Data.hideDone(activity)
+                body.section(t("Penanda Selesai", "Completed markers"), listOf(
+                    option("Default", !hide) { Data.setHideDone(activity, false) },
+                    option(t("Sembunyikan", "Hide"), hide) { Data.setHideDone(activity, true) }
+                ))
+                if (hide) {
+                    val keep = prefs.getStringSet("keepDone", emptySet())!!
+                    body.section(t("Jenis yang disembunyikan", "Types to hide"), DONE_TYPES.map { (name, cats) ->
+                        val on = cats.first() !in keep
+                        option(name, on) {
+                            prefs.edit().putStringSet("keepDone", if (on) keep + cats else keep - cats.toSet()).apply()
+                        }
+                    }, 3)
+                }
+                body.section("Token", listOf(option(t("Ubah token Recomp", "Change Recomp token"), false) { leave(onToken) }), 1)
+            }
+            1 -> body.section(t("Layer Tambahan", "Extra layers"), listOf(
+                toggle(t("Nama Wilayah", "Region names"), "layer_region"),
+                toggle(t("Jalur Naga", "Dragon paths"), "layer_dragon")
+            ))
+            else -> {
+                body.section(t("Progres dari save", "Save progress"), listOf(
+                    option(t("Muat Save", "Load save"), false) { leave(onSave) },
+                    option(t("Hapus data save", "Clear save data"), false) {
+                        confirm(t("Hapus progres dari save?", "Clear save progress?")) { Data.clearSave(activity) }
+                    }
+                ))
+                body.section(t("Penanda manual", "Manual marks"), listOf(
+                    option(t("Kosongkan", "Clear all"), false) {
+                        confirm(t("Hapus semua tanda Selesai manual?", "Remove all manual marks?")) {
+                            prefs.edit().remove("done_manual").apply()
+                        }
+                    }
+                ), 1)
+            }
+        }
+        val scroll = ScrollView(activity).apply { addView(body) }
+        val max = activity.resources.displayMetrics.heightPixels * 55 / 100
+        root.addView(object : android.widget.FrameLayout(activity) {
+            override fun onMeasure(w: Int, h: Int) =
+                super.onMeasure(w, android.view.View.MeasureSpec.makeMeasureSpec(max, android.view.View.MeasureSpec.AT_MOST))
+        }.apply { addView(scroll) })
+        root.addView(text(t("Kembalikan ke Default", "Restore defaults"), 0xFF8FA6C4.toInt(), 13f).apply {
+            gravity = Gravity.END
+            setPadding(0, px(12), 0, 0)
+            setOnClickListener {
+                prefs.edit().remove("hideDone").remove("keepDone").remove("layer_region").remove("layer_dragon").apply()
+                build()
+            }
+        })
+        dialog.setContentView(root)
+    }
+}

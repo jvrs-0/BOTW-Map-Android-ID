@@ -73,6 +73,7 @@ class MapView(context: Context) : View(context) {
     // disimpan sebagai field: SharedPreferences hanya memegang referensi lemah
     private val prefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == "hidden" || key == "done_save" || key == "done_manual" || key == "hideDone" || key == "mats") reload()
+        if (key == "keepDone" || key?.startsWith("layer_") == true) { reload(); invalidate() }
     }
 
     override fun onAttachedToWindow() {
@@ -180,7 +181,7 @@ class MapView(context: Context) : View(context) {
         }
         val hit = best
         when {
-            hit == null -> select(dragonAt(x, y))
+            hit == null -> select(if (Data.prefs(context).getBoolean("layer_dragon", true)) dragonAt(x, y) else null)
             // kelompok: perbesar dulu sampai terpisah
             hit.second[0] > 1 && scale < 1.45f -> {
                 follow = false
@@ -416,9 +417,9 @@ class MapView(context: Context) : View(context) {
     override fun onDraw(c: Canvas) {
         c.drawColor(Color.parseColor("#0B1020"))
         drawTiles(c)
-        drawDragons(c)
+        if (Data.prefs(context).getBoolean("layer_dragon", true)) drawDragons(c)
         drawMarkers(c)
-        drawRegions(c)
+        if (Data.prefs(context).getBoolean("layer_region", true)) drawRegions(c)
         drawMaterials(c)
         drawSpots(c)
         drawSelected(c)
@@ -585,7 +586,8 @@ class MapView(context: Context) : View(context) {
         val shown = ArrayList<Pair<Marker, IntArray>>()
         for (m in markers) {
             if (m.cat in hidden) continue
-            if (hideDone && m.doneKey in done) continue
+            if (hideDone && m.doneKey in done &&
+                m.cat !in Data.prefs(context).getStringSet("keepDone", emptySet())!!) continue
             val sx = ox + m.x * scale
             val sy = oy + m.y * scale
             if (sx < -cell || sy < -cell || sx > width + cell || sy > height + cell) continue

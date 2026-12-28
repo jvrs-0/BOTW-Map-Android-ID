@@ -141,15 +141,7 @@ class MainActivity : Activity() {
     }
 
     private fun settings() {
-        val items = arrayOf(t("Bahasa: Indonesia → English", "Language: English → Indonesia"), "Token", "Overlay", t("Suara navigasi", "Navigation voice"))
-        AlertDialog.Builder(this).setItems(items) { _, i ->
-            when (i) {
-                0 -> switchLanguage()
-                1 -> askToken()
-                2 -> startOverlay()
-                else -> voices()
-            }
-        }.show()
+        SettingsDialog(this, { startOverlay() }, { switchLanguage() }, { voices() }, { askToken() }, { pickSave() }).show()
     }
 
     private fun voices() {
