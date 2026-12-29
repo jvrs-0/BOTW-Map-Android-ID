@@ -202,21 +202,10 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
 
     <!-- 帮助弹窗（Q&A + xnavi 导航下载） -->
     <div id="helpBox" class="hidden">
-      <div class="sb-head"><span data-i18n="help.title">帮助 · FAQ</span>
-        <button id="hbClose" class="card-close" title="关闭" data-i18n-title="common.close">×</button>
+      <div class="sb-head"><span id="helpTitle">Bantuan</span>
+        <button id="hbClose" class="card-close" title="Tutup" data-i18n-title="common.close">×</button>
       </div>
-      <div class="hq">
-        <h4 data-i18n="help.q1">📂 存档与进度同步</h4>
-        <p data-i18n-html="help.a1_1">打开 <b>xnavi</b> 后自动检测存档并同步游戏进度；也可点「加载存档」手动选择 <code>game_data.sav</code>（本地解析不上传）。</p>
-        <hr>
-        <h4 data-i18n="help.q4">❓ 常见问题</h4>
-        <ol class="hq-list">
-          <li data-i18n-html="help.a4_1"><b>离线地图黑屏 / 缺图？</b> 独立版需在 xnavi 内点击「下载安装」离线地图包，或直接使用在线地图 <code>botw.yalin.site</code>。</li>
-          <li data-i18n-html="help.a4_2"><b>提示「未检测到本地服务」/ 无红点？</b> 先保持 xnavi 开启，再检查：① 地址栏锁图标允许<b>「设备上的应用 / 本地网络访问」</b>；② 代理绕过 <code>127.0.0.1;localhost;192.168.*</code>；③ 安全软件/加速器拦截则加白名单。</li>
-          <li data-i18n-html="help.a4_3"><b>手机镜像连不上？</b> 手机须与电脑<b>同一 WiFi</b>，用日志中的局域网 IP（<code>http://192.168.x.x:8766/botw/</code>），勿填 <code>127.0.0.1</code>；被拦则改用 <code>https://</code> 地址。</li>
-          <li data-i18n-html="help.a4_4"><b>读不到存档 / 大师模式？</b> 必选 <code>game_data.sav</code>（勿选 <code>caption/option.sav</code>）；普通槽 <code>0–5</code>、大师模式槽 <code>6–7</code>，新档请先在游戏内保存一次。</li>
-        </ol>
-      </div>
+      <div class="hq" id="helpBody"></div>
     </div>
 
     <!-- 截图大图灯箱（v1.1.1） -->
@@ -475,7 +464,7 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
 <script src="js/map.js?v=75&b=20261222"></script>
 <script src="js/card-layout.js?v=12&b=20261209"></script>
 <script src="js/spot-mark.js?v=1&b=1641016"></script>
-<script src="js/ui.js?v=136"></script>
+<script src="js/ui.js?v=137"></script>
 <script src="js/main.js?v=13&b=20261203"></script>
 <script src="js/korok_paths.js?v=1&b=20261122"></script>
 <script src="data/marker_heights.js?v=2&b=20261122"></script>
@@ -485,6 +474,7 @@ html.i18n-wait::before{content:"Memuat peta\2026";position:fixed;left:0;right:0;
 <script src="js/overlay.js?v=4"></script>
 <script src="js/ui-extra.js?v=2"></script>
 <script src="js/ui-sync-fix.js?v=2"></script>
+  <script src="js/help-apk.js?v=1"></script>
 <script src="data/quest_save.js?v=2&b=1641016"></script>
 <!-- P4b：武器收集查找表（IsGet_Weapon 190 条，save_upload.js 反查；其余大表按需加载） -->
 <script src="data/weapon_collect_save.js?v=2&b=1641016"></script>

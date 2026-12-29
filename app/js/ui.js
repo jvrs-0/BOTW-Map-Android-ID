@@ -1490,10 +1490,7 @@ const UI = (() => {
         return `<div class="cl-ver"><div class="cl-ver-head"><span class="cl-ver-tag">${esc(a.ver)}</span><span class="cl-ver-date">${esc(a.date)}</span></div><ul class="cl-list">${items}</ul></div>`;
       };
       const appHtml = APP_LOG.map(a => verHtml(a, isId ? a.id : a.en)).join('');
-      const upList = ANNOUNCEMENTS.slice(0, 3);
-      const upHtml = upList.map(a => verHtml(a, (isEn ? a.en : a.zh).map(t => isEn ? __L(t) : t))).join('');
-      const upTitle = isId ? 'Data peta (yalincc)' : 'Map data (yalincc)';
-      body.innerHTML = appHtml + `<details class="cl-up"><summary>${esc(upTitle)} · ${upList.length}</summary>${upHtml}</details>`;
+      body.innerHTML = appHtml;
     };
     syncAnnouncementFn = renderBody;
 
