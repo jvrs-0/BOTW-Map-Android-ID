@@ -23,7 +23,7 @@
 
   var DEFAULT_CFG = {
     enabled: !IS_MINI_WINDOW, // 语音导航总开关（浮窗默认静音防双开重音，可点底栏「语音」按需开启）
-    pack: 'zelda',         // 'zelda' | 'yujie'
+    pack: 'id_kakak',      // 'id_kakak' | 'id_adik' | 'zelda' | 'yujie'
     volume: 85,            // 音量 10 ~ 100
     dirDist: true,         // 播报罗盘 8 方位与距离
     altAlert: true,        // 播报高低差（目标在上方/下方）
@@ -80,6 +80,7 @@
 
   /* ---------------- 配置存取与宿主桥接 ---------------- */
   var customPacks = [];
+  function isIdPack(p) { return p === 'id_kakak' || p === 'id_adik'; }
   function isCustomPack(p) {
     return typeof window !== 'undefined' && window.VoiceCustom && window.VoiceCustom.isCustomPackId(p);
   }
@@ -93,8 +94,8 @@
         for (var pk in DEFAULT_CFG) {
           if (parsed[pk] !== undefined) res[pk] = parsed[pk];
         }
-        var okPack = (res.pack === 'zelda' || res.pack === 'yujie' || (typeof res.pack === 'string' && res.pack.indexOf('custom_') === 0));
-        if (!okPack) res.pack = 'zelda';
+        var okPack = (isIdPack(res.pack) || res.pack === 'zelda' || res.pack === 'yujie' || (typeof res.pack === 'string' && res.pack.indexOf('custom_') === 0));
+        if (!okPack) res.pack = 'id_kakak';
       }
     } catch (e) {}
     return res;
@@ -241,7 +242,7 @@
     if (!cfg.enabled || externalPaused || !clips || !clips.length) return;
 
     state.lastSpokenClips = clips.slice();
-    var pack = isCustomPack(cfg.pack) ? cfg.pack : (isEn() ? 'en' : ((cfg.pack === 'yujie') ? 'yujie' : 'zelda'));
+    var pack = (isCustomPack(cfg.pack) || isIdPack(cfg.pack)) ? cfg.pack : (isEn() ? 'en' : ((cfg.pack === 'yujie') ? 'yujie' : 'zelda'));
     state.lastPlaybackPack = pack;
 
     if (opts.interrupt !== false) {
@@ -461,7 +462,7 @@
       '#voiceBox .vn-test-btn:hover{background:rgba(242,201,76,.3);color:#fff;}' +
       '#voiceBox .vn-freq-sel{flex:1;min-width:0;background:#132016;border:1px solid var(--border,#2d4731);border-radius:6px;color:var(--text,#e8eee8);font-size:12px;padding:5px 8px;outline:none;cursor:pointer;}' +
       '#voiceBox .vn-freq-sel option{background:#132016;color:#e8eee8;}' +
-      '#voiceBox .vn-packs{display:flex;gap:8px;flex:1;}' +
+      '#voiceBox .vn-packs{display:flex;flex-wrap:wrap;gap:8px;flex:1;}' +
       '#voiceBox .vn-packs .st-opt{flex:1;text-align:center;padding:5px 8px;font-size:12.5px;white-space:nowrap;}' +
       '#voiceBox .vn-foot{margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08);display:flex;justify-content:flex-end;}' +
       '@media (max-width:760px){#voiceBox{max-width:calc(100vw - 20px);}}';
@@ -516,6 +517,8 @@
         '<div class="vn-sub-row">' +
           '<span class="vn-slabel" id="vnPackLbl">音色选择</span>' +
           '<div class="st-options vn-packs" id="vnSetPackBtns">' +
+            '<button type="button" class="st-opt" data-pack="id_kakak">Kakak</button>' +
+            '<button type="button" class="st-opt" data-pack="id_adik">Adik</button>' +
             '<button type="button" class="st-opt" data-pack="zelda" id="vnBtnZelda">塞尔达</button>' +
             '<button type="button" class="st-opt" data-pack="yujie" id="vnBtnYujie">御姐音</button>' +
           '</div>' +
@@ -548,6 +551,7 @@
         '</div>' +
       '</div>' +
       '<div class="vn-foot">' +
+        '<span style="margin-right:auto;font-size:11px;opacity:.7">Suara Indonesia: elevenlabs.io</span>' +
         '<button type="button" id="vnResetBtn" class="mini">恢复默认</button>' +
       '</div>';
 
@@ -754,7 +758,7 @@
     if (btnYujie) btnYujie.textContent = tr('voice.pack.yujieShort', '御姐音', 'Mature');
 
     var packBtns = document.querySelectorAll('#vnSetPackBtns .st-opt');
-    var activePack = isCustomPack(cfg.pack) ? '' : ((cfg.pack === 'yujie') ? 'yujie' : 'zelda');
+    var activePack = isCustomPack(cfg.pack) ? '' : cfg.pack;
     for (var i = 0; i < packBtns.length; i++) {
       var b = packBtns[i];
       b.classList.toggle('sel', b.getAttribute('data-pack') === activePack);
@@ -806,6 +810,8 @@
   }
 
   function packDisplayName(pack) {
+    if (pack === 'id_kakak') return 'Kakak';
+    if (pack === 'id_adik') return 'Adik';
     if (pack === 'yujie') return tr('voice.pack.yujie', '御姐领航员', 'Navigator (Mature)');
     return tr('voice.pack.zelda', '塞尔达风', 'Princess (Zelda)');
   }
@@ -837,8 +843,8 @@
     for (var k in DEFAULT_CFG) {
       if (patch[k] !== undefined) cfg[k] = patch[k];
     }
-    var okPack = (cfg.pack === 'zelda' || cfg.pack === 'yujie' || isCustomPack(cfg.pack));
-    if (!okPack) cfg.pack = 'zelda';
+    var okPack = (isIdPack(cfg.pack) || cfg.pack === 'zelda' || cfg.pack === 'yujie' || isCustomPack(cfg.pack));
+    if (!okPack) cfg.pack = 'id_kakak';
     if (!cfg.enabled) stopPlayback();
     saveCfg();
     return getConfig();
