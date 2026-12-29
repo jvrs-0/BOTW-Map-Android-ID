@@ -81,6 +81,12 @@
   /* ---------------- 配置存取与宿主桥接 ---------------- */
   var customPacks = [];
   function isIdPack(p) { return p === 'id_kakak' || p === 'id_adik'; }
+  /* pilihan lama zelda/yujie (dulu terdengar Inggris) dipindah ke 'en' */
+  function fixPack(p) {
+    if (p === 'zelda' || p === 'yujie') return 'en';
+    if (isIdPack(p) || p === 'en' || (typeof p === 'string' && p.indexOf('custom_') === 0)) return p;
+    return 'id_kakak';
+  }
   function isCustomPack(p) {
     return typeof window !== 'undefined' && window.VoiceCustom && window.VoiceCustom.isCustomPackId(p);
   }
@@ -94,8 +100,7 @@
         for (var pk in DEFAULT_CFG) {
           if (parsed[pk] !== undefined) res[pk] = parsed[pk];
         }
-        var okPack = (isIdPack(res.pack) || res.pack === 'zelda' || res.pack === 'yujie' || (typeof res.pack === 'string' && res.pack.indexOf('custom_') === 0));
-        if (!okPack) res.pack = 'id_kakak';
+        res.pack = fixPack(res.pack);
       }
     } catch (e) {}
     return res;
@@ -204,7 +209,7 @@
       audioEl.onerror = function () {
         if (isCustomSrc) {
           // 自定义包缺失某个词条时回退内置包
-          playSrc(BASE_PATH + (isEn() ? 'en' : 'zelda') + '/' + item.clipId + '.mp3', false);
+          playSrc(BASE_PATH + 'en' + '/' + item.clipId + '.mp3', false);
           return;
         }
         queueTimer = setTimeout(pumpQueue, 25);
@@ -230,7 +235,7 @@
     if (isCustomPack(item.pack)) {
       window.VoiceCustom.getClipUrl(item.pack, item.clipId).then(function (objUrl) {
         if (objUrl) playSrc(objUrl, true);
-        else playSrc(BASE_PATH + (isEn() ? 'en' : 'zelda') + '/' + item.clipId + '.mp3', false);
+        else playSrc(BASE_PATH + 'en' + '/' + item.clipId + '.mp3', false);
       });
     } else {
       playSrc(BASE_PATH + item.pack + '/' + item.clipId + '.mp3', false);
@@ -242,7 +247,7 @@
     if (!cfg.enabled || externalPaused || !clips || !clips.length) return;
 
     state.lastSpokenClips = clips.slice();
-    var pack = (isCustomPack(cfg.pack) || isIdPack(cfg.pack)) ? cfg.pack : (isEn() ? 'en' : ((cfg.pack === 'yujie') ? 'yujie' : 'zelda'));
+    var pack = cfg.pack;
     state.lastPlaybackPack = pack;
 
     if (opts.interrupt !== false) {
@@ -519,8 +524,7 @@
           '<div class="st-options vn-packs" id="vnSetPackBtns">' +
             '<button type="button" class="st-opt" data-pack="id_kakak">Kakak</button>' +
             '<button type="button" class="st-opt" data-pack="id_adik">Adik</button>' +
-            '<button type="button" class="st-opt" data-pack="zelda" id="vnBtnZelda">塞尔达</button>' +
-            '<button type="button" class="st-opt" data-pack="yujie" id="vnBtnYujie">御姐音</button>' +
+            '<button type="button" class="st-opt" data-pack="en">English</button>' +
           '</div>' +
         '</div>' +
         '<div class="vn-sub-row">' +
@@ -693,7 +697,7 @@
         d.addEventListener('click', function (ev) {
           ev.stopPropagation();
           window.VoiceCustom.deletePack(pk.id).then(function () {
-            if (cfg.pack === pk.id) cfg.pack = 'zelda';
+            if (cfg.pack === pk.id) cfg.pack = 'id_kakak';
             return refreshCustomPacks().then(function () { saveCfg(); });
           });
         });
@@ -735,7 +739,9 @@
     var onBtn = document.getElementById('vnToggleOn');
     var offBtn = document.getElementById('vnToggleOff');
     if (setTitle) setTitle.textContent = tr('voice.setTitle', '语音导航', 'Voice Navigation');
-    if (setHint) setHint.textContent = tr('voice.setHint', '罗盘 8 方位 + 海拔高度差实时语音指路（塞尔达 / 御姐离线语音）', '8-compass + altitude voice guidance (Zelda / Mature offline packs)');
+    if (setHint) setHint.textContent = (window.I18N && window.I18N.getUiLang && window.I18N.getUiLang() === 'en')
+      ? '8-direction and altitude voice guidance'
+      : 'Panduan suara 8 arah mata angin + ketinggian';
     if (enLbl) enLbl.textContent = tr('voice.enableLbl', '语音播报', 'Voice Guidance');
     if (onBtn) {
       onBtn.textContent = tr('voice.on', '开启', 'On');
@@ -812,6 +818,7 @@
   function packDisplayName(pack) {
     if (pack === 'id_kakak') return 'Kakak';
     if (pack === 'id_adik') return 'Adik';
+    if (pack === 'en') return 'English';
     if (pack === 'yujie') return tr('voice.pack.yujie', '御姐领航员', 'Navigator (Mature)');
     return tr('voice.pack.zelda', '塞尔达风', 'Princess (Zelda)');
   }
@@ -843,8 +850,7 @@
     for (var k in DEFAULT_CFG) {
       if (patch[k] !== undefined) cfg[k] = patch[k];
     }
-    var okPack = (isIdPack(cfg.pack) || cfg.pack === 'zelda' || cfg.pack === 'yujie' || isCustomPack(cfg.pack));
-    if (!okPack) cfg.pack = 'id_kakak';
+    cfg.pack = fixPack(cfg.pack);
     if (!cfg.enabled) stopPlayback();
     saveCfg();
     return getConfig();
